@@ -332,6 +332,22 @@ create policy "appointments_select_own"
   on public.appointments for select
   using (auth.uid() = patient_id);
 
+-- Permisos explícitos: RLS filtra el acceso directo de pacientes y
+-- service_role ejecuta las operaciones del servidor.
+grant usage on schema public to anon, authenticated, service_role;
+
+grant select on public.services to anon, authenticated;
+grant select on public.profiles to authenticated;
+grant select on public.appointments to authenticated;
+
+grant select, insert, update, delete on
+  public.profiles,
+  public.services,
+  public.availability_rules,
+  public.blocked_dates,
+  public.appointments
+to service_role;
+
 -- -------------------------------------------------------------
 -- Datos iniciales (puedes editarlos desde /admin)
 -- -------------------------------------------------------------
