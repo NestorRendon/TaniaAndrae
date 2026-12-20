@@ -36,7 +36,37 @@ export async function POST(request: Request) {
     });
 
     if (error || !data.user) {
-      return jsonError("Correo o contraseña incorrectos.", 401);
+      const message = error?.message?.toLowerCase() ?? "";
+      const code =
+        (error as { code?: string } | null)?.code?.toLowerCase() ?? "";
+      const isEmailNotConfirmed =
+        code === "email_not_confirmed" ||
+        message.includes("email not confirmed");
+      const isInvalidCredentials =
+        code === "invalid_credentials" ||
+        message.includes("invalid login credentials") ||
+        message.includes("invalid_credentials");
+
+      if (isEmailNotConfirmed) {
+        return jsonError(
+          "Debes confirmar tu correo antes de iniciar sesión.",
+          403
+        );
+      }
+      if (isInvalidCredentials) {
+        return jsonError("Correo o contraseña incorrectos.", 401);
+      }
+
+      console.error(
+        "Error de autenticación:",
+        error?.status,
+        code,
+        error?.message
+      );
+      return jsonError(
+        "No se pudo conectar con el servicio de autenticación. Revisa la configuración de Supabase.",
+        502
+      );
     }
 
     const profile = await ensureProfile(data.user);
