@@ -1,21 +1,53 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowUpRight, Menu, X } from "lucide-react";
-import { WHATSAPP_URL } from "../lib/links";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ArrowUpRight, Menu, UserRound, X } from "lucide-react";
 
 const links = [
-  { href: "#sobre-mi", label: "Sobre mí" },
-  { href: "#tratamientos", label: "Tratamientos" },
-  { href: "#resultados", label: "Resultados" },
-  { href: "#enfoque", label: "Mi enfoque" },
-  { href: "#ubicacion", label: "Ubicación" },
-  { href: "#preguntas", label: "Preguntas" }
+  { hash: "#sobre-mi", label: "Sobre mí" },
+  { hash: "#tratamientos", label: "Tratamientos" },
+  { hash: "#resultados", label: "Resultados" },
+  { hash: "#enfoque", label: "Mi enfoque" },
+  { hash: "#ubicacion", label: "Ubicación" },
+  { hash: "#preguntas", label: "Preguntas" }
 ];
 
+type AuthState = "loading" | "guest" | "patient" | "admin";
+
 export default function SiteHeader() {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
   const [open, setOpen] = useState(false);
+  const [authState, setAuthState] = useState<AuthState>("loading");
+
+  const loadAuth = useCallback(async () => {
+    try {
+      const response = await fetch("/api/auth/me", { cache: "no-store" });
+      if (!response.ok) {
+        setAuthState("guest");
+        return;
+      }
+      const data = await response.json();
+      if (data.profile?.role === "admin") setAuthState("admin");
+      else if (data.user) setAuthState("patient");
+      else setAuthState("guest");
+    } catch {
+      setAuthState("guest");
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAuth();
+    window.addEventListener("auth-changed", loadAuth);
+    return () => window.removeEventListener("auth-changed", loadAuth);
+  }, [loadAuth]);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -32,13 +64,26 @@ export default function SiteHeader() {
     };
   }, [open]);
 
+  const accountHref =
+    authState === "admin"
+      ? "/admin"
+      : authState === "patient"
+        ? "/cuenta"
+        : "/ingresar";
+  const accountLabel =
+    authState === "admin"
+      ? "Panel Tania"
+      : authState === "patient"
+        ? "Mi cuenta"
+        : "Ingresar";
+
   return (
     <>
       <header className="site-header">
         <div className="header-inner">
           <a
             className="brand"
-            href="#inicio"
+            href={isHome ? "#inicio" : "/"}
             aria-label="Dra. Tania Andrade, inicio"
             onClick={() => setOpen(false)}
           >
@@ -58,21 +103,28 @@ export default function SiteHeader() {
 
           <nav className="desktop-nav" aria-label="Navegación principal">
             {links.map((link) => (
-              <a key={link.href} href={link.href}>
+              <a
+                key={link.hash}
+                href={isHome ? link.hash : `/${link.hash}`}
+                onClick={() => setOpen(false)}
+              >
                 {link.label}
               </a>
             ))}
           </nav>
 
           <div className="header-actions">
-            <a
-              className="header-cta"
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              className="header-account"
+              href={accountHref}
+              aria-label={accountLabel}
             >
-              Agendar valoración <ArrowUpRight size={14} />
-            </a>
+              <UserRound size={15} aria-hidden="true" />
+              <span>{accountLabel}</span>
+            </Link>
+            <Link className="header-cta" href="/agendar">
+              Agendar cita <ArrowUpRight size={14} />
+            </Link>
             <button
               type="button"
               className="menu-toggle"
@@ -95,24 +147,31 @@ export default function SiteHeader() {
         <nav aria-label="Navegación móvil">
           {links.map((link) => (
             <a
-              key={link.href}
-              href={link.href}
+              key={link.hash}
+              href={isHome ? link.hash : `/${link.hash}`}
               onClick={() => setOpen(false)}
               tabIndex={open ? 0 : -1}
             >
               {link.label}
             </a>
           ))}
-          <a
+          <Link
+            href="/agendar"
             className="button button-primary mobile-cta"
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noreferrer"
             onClick={() => setOpen(false)}
             tabIndex={open ? 0 : -1}
           >
-            Agendar valoración <ArrowUpRight size={16} />
-          </a>
+            Agendar cita <ArrowUpRight size={16} />
+          </Link>
+          <Link
+            href={accountHref}
+            className="mobile-account"
+            onClick={() => setOpen(false)}
+            tabIndex={open ? 0 : -1}
+          >
+            <UserRound size={17} aria-hidden="true" />
+            {accountLabel}
+          </Link>
         </nav>
       </div>
     </>

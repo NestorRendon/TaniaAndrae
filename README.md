@@ -1,14 +1,14 @@
-# Dra. Tania Andrade — sitio web
+# Dra. Tania Andrade — sitio web con agenda en línea
 
-Sitio web de una sola página para **Dra. Tania Andrade – Medicina Estética, Nutrición y Antienvejecimiento**, construido con Next.js 15, React 19 y CSS puro, preparado para GitHub y Vercel.
+Sitio web de **Dra. Tania Andrade – Medicina Estética, Nutrición y Antienvejecimiento**, construido con Next.js 15 (App Router), React 19 y CSS puro. Incluye el catálogo público de tratamientos, la galería de resultados y una agenda en línea con cuenta de paciente, pago por **Nequi o transferencia Bancolombia** (verificación manual del comprobante) y panel privado para la Dra. Tania.
 
-## Estructura del sitio
+## Qué incluye
 
-El flujo de navegación está inspirado en sitios de servicios de una sola página (encabezado fijo, inicio, servicios, resultados, enfoque, proceso, ubicación, antes de tu cita, preguntas frecuentes y contacto), con un diseño, textos y estilos propios de la marca de la Dra. Tania:
+### Sitio público (`/`)
 
-1. **Hero** — eslogan “Realzamos tu belleza, respetando tu esencia”, CTA de WhatsApp y credenciales principales.
-2. **Valores de marca** — banda con seguridad médica, naturalidad, ética profesional, atención personalizada, confianza, bienestar y respeto por la belleza individual.
-3. **Sobre mí** — biografía, formación (UdeA y UDIMA), 5 años de experiencia, registro profesional y ReTHUS vigente, con isologo de marca.
+1. **Hero** — eslogan “Realzamos tu belleza, respetando tu esencia”, credenciales y CTA para agendar.
+2. **Valores de marca** — seguridad médica, naturalidad, ética profesional, atención personalizada, confianza, bienestar y respeto por la belleza individual.
+3. **Sobre mí** — biografía, formación (UdeA y UDIMA), experiencia, registro profesional y ReTHUS vigente.
 4. **Tratamientos** — explorador con 6 categorías y pestañas:
    - Armonización facial y líneas de expresión
    - Bioestimulación y firmeza
@@ -16,24 +16,81 @@ El flujo de navegación está inspirado en sitios de servicios de una sola pági
    - Manchas, acné y textura
    - Medicina capilar
    - Medicina estética corporal
-5. **Resultados** — galería filtrable de imágenes de antes y después, con visor ampliado (lightbox) y navegación con teclado.
-6. **Mi enfoque** — filosofía de marca y 4 pilares (seguridad médica, naturalidad, ética profesional, atención personalizada).
+5. **Resultados** — galería filtrable de imágenes de antes y después, con visor ampliado y navegación con teclado.
+6. **Mi enfoque** — filosofía de marca y 4 pilares.
 7. **Tu proceso** — valoración médica, plan personalizado, procedimiento y seguimiento.
-8. **Ubicación** — Apartadó, Medellín y Frontino, Antioquia, con botones de agendamiento por ciudad.
-9. **Antes de tu cita** — pasos para agendar y preparar la cita por WhatsApp Business.
-10. **Preguntas frecuentes** — acordeón con 8 preguntas.
+8. **Ubicación** — Apartadó, Medellín y Frontino, con acceso directo a la agenda de cada ciudad.
+9. **Antes de tu cita** — pasos para reservar en línea y preparar la consulta.
+10. **Preguntas frecuentes** — acordeón con preguntas sobre agenda, pagos y cancelaciones.
 11. **Contacto y pie de página** — WhatsApp, Instagram, correo, ciudades, aviso médico y datos de registro profesional.
+
+### Agenda y pacientes
+
+- **`/agendar`** — flujo en 3 pasos: servicio y ciudad → fecha y hora disponibles → cuenta de paciente y datos de la cita. Al reservar se crea la cita y se redirige al pago.
+- **`/ingresar`** — inicio de sesión y creación de cuenta para pacientes.
+- **`/cuenta`** — próximas citas, historial, acceso a pago/comprobante, enlace para agregar a Google Calendar, cancelación de citas no confirmadas y cierre de sesión.
+- **`/pago/[id]`** — datos de pago Nequi o Bancolombia con botón de copiar, carga o reemplazo del comprobante (JPG, PNG, WEBP o PDF, máx. 8 MB), enlace para enviar el comprobante por WhatsApp, cancelación y estado de la cita. Si el servicio tiene seña 0, muestra la cita como pendiente de confirmación sin pedir comprobante.
+
+Estados de una cita:
+
+| Estado | Significado |
+| --- | --- |
+| `pending_payment` | Horario reservado por 2 horas mientras la paciente sube el comprobante. |
+| `pending_confirmation` | Servicio sin seña en línea; el horario queda reservado esperando que la Dra. Tania confirme la cita. |
+| `payment_review` | Comprobante recibido; pendiente de revisión por la Dra. Tania. |
+| `confirmed` | Pago verificado y cita confirmada. |
+| `completed` | Cita atendida. |
+| `cancelled` | Cita cancelada; el horario se libera. |
+| `expired` | La reserva venció sin comprobante; el horario se libera. |
+
+### Panel de administración
+
+- **`/admin/login`** — acceso privado para la administradora.
+- **`/admin`** — panel con cuatro secciones:
+  - **Citas**: filtros (activas, por revisar, confirmadas, hoy, historial, todas), búsqueda, datos de la paciente, enlace de WhatsApp/teléfono/correo, visualización del comprobante, confirmar pago, rechazar comprobante (da 2 horas nuevas a la paciente), marcar como atendida, cancelar y notas internas.
+  - **Disponibilidad**: horarios semanales recurrentes por ciudad (día, rango de horas, intervalo entre turnos) y fechas bloqueadas por ciudad o para todas.
+  - **Servicios**: crear y editar motivos de cita agendables (nombre, categoría, descripción, duración, precio, seña, orden, activo). Una seña de 0 hace que la cita no pida pago en línea y quede pendiente de confirmación.
+  - **Pagos**: número y titular de Nequi, tipo/número/titular/llave de cuenta Bancolombia, seña por defecto e indicaciones adicionales.
+
+## Arquitectura
+
+- **Next.js 15 App Router** con API Routes del lado del servidor.
+- **Supabase**:
+  - Auth para pacientes y administradora.
+  - Postgres con RLS para perfiles, servicios, disponibilidad, configuración y citas.
+  - Bucket privado `comprobantes` para los archivos de pago (enlaces firmados temporales).
+- La reserva se hace con la función SQL `book_appointment` (`SECURITY DEFINER`), que valida anticipación mínima de 2 horas, bloqueos, horario semanal, vencimiento de reservas y traslapes, y serializa reservas por fecha para evitar doble agenda.
+- Las rutas de API usan la llave `service_role` solo en el servidor; nunca se expone al navegador.
+- El pago es **manual**: la paciente transfiere por Nequi o Bancolombia, sube el comprobante y la Dra. Tania confirma desde el panel.
+
+> **Nota sobre Cal.com y Google Calendar:** la agenda disponible pertenece a este sitio (Next.js + Supabase). Cal.com no es necesario para que la agenda funcione; si se usa adicionalmente, debe configurarse con cuidado para no duplicar horarios. Los enlaces “Agregar a Google Calendar” son enlaces de conveniencia para la paciente y no sincronizan automáticamente la agenda con Google Calendar.
 
 ## Requisitos
 
 - Node.js 20.9 o superior
+- Cuenta de Supabase (plan gratuito inicialmente)
 - Cuenta de GitHub
-- Cuenta de Vercel
+- Cuenta de Vercel (u otro hosting para Next.js; ver nota más abajo)
+
+## Configurar Supabase
+
+1. Crea un proyecto en https://supabase.com/dashboard.
+2. Entra a **SQL Editor → New query**, pega todo el contenido de [`supabase/schema.sql`](supabase/schema.sql) y ejecuta. El script es idempotente: se puede volver a ejecutar sin borrar datos existentes.
+   - Crea las tablas `profiles`, `services`, `availability_rules`, `blocked_dates`, `clinic_settings` y `appointments`.
+   - Crea la función `book_appointment`, triggers, políticas RLS y el bucket privado `comprobantes`.
+   - Inserta servicios iniciales de ejemplo, disponibilidad inicial de ejemplo (lunes a viernes, 9:00–12:00 y 14:00–17:00 en las tres ciudades) y una seña por defecto de ejemplo de 50.000 COP.
+3. En **Authentication → Sign In / Providers → Email**, desactiva **Confirm email** para que las pacientes puedan crear su cuenta e iniciar sesión inmediatamente. Alternativamente, configura un proveedor SMTP propio y mantén la confirmación por correo.
+4. En **Project Settings → API** copia:
+   - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
+   - `anon` public key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `service_role` secret key → `SUPABASE_SERVICE_ROLE_KEY` (solo servidor/Vercel; nunca la publiques).
 
 ## Ejecutar localmente
 
 ```bash
 npm install
+cp .env.example .env.local
+# edita .env.local con tus llaves de Supabase
 npm run dev
 ```
 
@@ -46,50 +103,140 @@ npm run build
 npm run start
 ```
 
+### Alternativa local con Supabase CLI
+
+Si tienes Docker y Supabase CLI (`npx supabase`):
+
+```bash
+npx supabase start
+npx supabase db query --file supabase/schema.sql
+```
+
+`npx supabase start` imprime las URLs y llaves locales (`API URL`, `anon key`, `service_role key`); cópialas en `.env.local`. La configuración local está en `supabase/config.jsonc`.
+
+## Dar acceso de administradora a la Dra. Tania
+
+1. Tania crea su cuenta en **`/ingresar` → Crear cuenta** usando el correo `doctorataniaandrade@gmail.com` (o el correo que ella prefiera).
+2. En Supabase → **SQL Editor**, ejecuta:
+
+   ```sql
+   update public.profiles
+      set role = 'admin'
+    where email = 'doctorataniaandrade@gmail.com';
+   ```
+
+   Si Tania usa otro correo, cambia el valor del `where`.
+3. Tania inicia sesión en **`/admin/login`** (o en `/ingresar`; el sistema la redirige al panel). Desde ese momento verá el acceso al panel de administración.
+
+## Antes de compartir la agenda
+
+1. Entra a **`/admin` → Pagos** y registra los datos reales de Nequi y Bancolombia, la seña real y las indicaciones de pago. Los valores iniciales no traen cuentas bancarias y la seña de 50.000 COP es solo un ejemplo.
+2. Entra a **`/admin` → Disponibilidad** y ajusta los horarios de ejemplo a las jornadas reales de Tania en Apartadó, Medellín y Frontino. Agrega fechas bloqueadas cuando viaje o no atienda.
+3. Entra a **`/admin` → Servicios** y revisa los nombres, duraciones, precios y señas de los motivos de cita. Los tratamientos del catálogo público (`app/components/TreatmentExplorer.tsx` y `app/page.tsx`) se editan en el código.
+4. Haz una reserva de prueba con una cuenta de paciente, sube un comprobante de prueba, confirma desde el panel y revisa que la paciente vea la cita confirmada.
+
+## Variables de entorno
+
+Crea `.env.local` a partir de `.env.example`:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=tu_anon_key
+SUPABASE_SERVICE_ROLE_KEY=tu_service_role_key
+```
+
+En Vercel, agrega las tres variables en **Project Settings → Environment Variables** para Production (y Preview si aplica), y vuelve a desplegar.
+
 ## Publicar en GitHub y Vercel
 
-1. Crea un repositorio nuevo en GitHub, por ejemplo `dra-tania-andrade`.
-2. Sube todos los archivos y carpetas del proyecto al repositorio (la carpeta `app` debe quedar en la raíz).
-3. Entra a https://vercel.com/new.
-4. Importa el repositorio de GitHub.
-5. Framework Preset: Next.js. Build Command y Output Directory pueden dejarse en sus valores predeterminados.
-6. Pulsa Deploy.
+El repositorio ya está en GitHub (`NestorRendon/TaniaAndrae`). Para desplegar:
 
-Cada proyecto de Vercel tendrá su propia URL y no modificará la web actual.
+1. Entra a https://vercel.com/new e importa el repositorio.
+2. Framework Preset: **Next.js**. Build Command y Output Directory por defecto.
+3. Agrega las variables de entorno del punto anterior.
+4. Pulsa **Deploy**.
+5. En Supabase → **Authentication → URL Configuration**, agrega la URL de Vercel en **Site URL** y **Redirect URLs** cuando el dominio esté definido.
 
-## Archivos principales
+### Nota sobre costos y uso comercial
 
-- `app/page.tsx` — contenido y estructura de la página.
-- `app/layout.tsx` — metadatos, SEO, icono y vistas.
-- `app/globals.css` — estilos, tipografías, paleta y adaptación móvil.
-- `app/lib/links.ts` — WhatsApp, Instagram, correo y enlaces de agendamiento.
-- `app/components/SiteHeader.tsx` — encabezado fijo y menú móvil.
+- **Vercel Hobby** es gratuito, pero está pensado para proyectos personales/no comerciales; para un sitio comercial de un consultorio probablemente corresponda el plan Pro (aprox. USD 20/mes) o una alternativa como **Cloudflare Pages** (permite uso comercial en su plan gratuito, con límites diferentes). Revisa los términos vigentes antes de lanzar.
+- **Supabase Free** sirve para empezar, pero tiene límites de base de datos, almacenamiento y usuarios activos mensuales; además, los proyectos gratuitos pueden pausarse por inactividad. Para producción con pacientes reales conviene planificar el paso a un plan pago.
+- El envío de correos transaccionales por el servicio integrado de Supabase es limitado; para producción usa SMTP propio o desactiva la confirmación de correo y gestiona el acceso como se indica arriba.
+
+## Estructura de archivos
+
+### Público
+
+- `app/page.tsx` — página principal, catálogo, resultados, FAQ y contacto.
+- `app/layout.tsx` — metadatos, SEO, icono y carga de estilos.
+- `app/globals.css` — sistema visual, tipografías, paleta, hero, secciones y responsive.
+- `app/booking.css` — estilos de agenda, formularios, cuenta, pago y panel de administración.
+- `app/components/SiteHeader.tsx` — encabezado fijo, menú móvil y accesos según sesión.
 - `app/components/TreatmentExplorer.tsx` — pestañas de tratamientos.
 - `app/components/ResultsGallery.tsx` — filtros, galería y lightbox de resultados.
+- `app/components/StatusBadge.tsx` — etiquetas visuales de estado de cita.
+
+### Agenda, cuenta y pagos
+
+- `app/agendar/page.tsx` y `app/agendar/BookingClient.tsx` — reserva de cita.
+- `app/ingresar/page.tsx` y `app/ingresar/LoginClient.tsx` — inicio de sesión y registro.
+- `app/cuenta/page.tsx` y `app/cuenta/AccountClient.tsx` — panel de la paciente.
+- `app/pago/[id]/page.tsx` y `app/pago/[id]/PaymentClient.tsx` — pago y comprobante.
+- `app/api/auth/*` — registro, login, logout y sesión actual.
+- `app/api/services/route.ts` — servicios activos y seña efectiva.
+- `app/api/availability/route.ts` — disponibilidad de los próximos 30 días.
+- `app/api/appointments/*` — crear, consultar y cancelar citas; subir y abrir comprobantes.
+
+### Administración
+
+- `app/admin/login/page.tsx` — login privado.
+- `app/admin/page.tsx` — contenedor y navegación del panel.
+- `app/admin/AdminAppointments.tsx` — revisión de citas y pagos.
+- `app/admin/AdminAvailability.tsx` — horarios semanales y bloqueos.
+- `app/admin/AdminServices.tsx` — motivos de cita agendables.
+- `app/admin/AdminSettings.tsx` — datos de pago y seña.
+- `app/api/admin/*` — endpoints protegidos por rol `admin`.
+
+### Librerías y base de datos
+
+- `app/lib/api.ts` — utilidades de validación y errores de API.
+- `app/lib/auth.ts` — sesión, perfil y verificación de administradora.
+- `app/lib/supabase/server.ts` y `app/lib/supabase/admin.ts` — clientes Supabase de servidor y servicio.
+- `app/lib/availability.ts` — generación de horarios disponibles.
+- `app/lib/appointments.ts` — vencimiento de reservas, seña y notas.
+- `app/lib/datetime.ts` — fechas/horas de Colombia, formato COP, enlace a Google Calendar.
+- `app/lib/types.ts` — tipos y etiquetas de estados y medios de pago.
+- `app/lib/links.ts` — WhatsApp, Instagram, correo, ciudades y enlaces.
+- `supabase/schema.sql` — esquema completo e idempotente de Supabase.
+- `supabase/config.jsonc` — configuración de Supabase CLI local.
 
 ## Imágenes y logo
 
 - `public/images/isotipo.jpeg` e `public/images/isologo.jpeg`: recortes del logotipo oficial de la Dra. Tania Andrade (tomados de `examples/logo.jpeg`).
-- `public/images/resultados/`: imágenes de antes y después tomadas de la carpeta `examples/`. Se muestran en la sección **Resultados** con filtros por categoría.
-- Las fotografías del hero y de “Sobre mí” y “Mi enfoque” son imágenes de referencia de Unsplash, no son fotografías de la Dra. Tania ni de su consultorio. Antes de publicar, reemplázalas por fotografías autorizadas de Tania y de sus espacios de atención.
+- `public/images/resultados/`: imágenes de antes y después tomadas de `examples/`.
+- Las fotografías del hero, “Sobre mí” y “Mi enfoque” son imágenes de referencia de Unsplash, no son fotografías de la Dra. Tania ni de su consultorio. Antes de publicar, reemplázalas por fotografías autorizadas.
 
 Para reemplazar las fotografías de Unsplash, edita las URLs en `app/page.tsx` (busca `images.unsplash.com`) o descarga las nuevas imágenes en `public/images/` y usa rutas locales, por ejemplo `/images/tania-consultorio.jpg`.
 
-## Datos que puedes editar
+## Datos que puedes editar en código
 
 En `app/lib/links.ts`:
+
 - WhatsApp: `WHATSAPP_NUMBER` (incluye código de país 57) y `WHATSAPP_DISPLAY`.
 - Instagram: `INSTAGRAM_URL`.
 - Correo: `EMAIL`.
 
 En `app/page.tsx`:
+
 - Ciudades, formación, credenciales, proceso, preguntas frecuentes y textos.
-- Registro profesional (`1088736850`) y ReTHUS vigente en la sección “Sobre mí” y el pie de página.
+- Registro profesional (`1088736850`) y ReTHUS vigente.
 
 En `app/components/TreatmentExplorer.tsx`:
-- Categorías y listado de tratamientos.
+
+- Categorías y listado de tratamientos del catálogo.
 
 En `app/components/ResultsGallery.tsx`:
+
 - Imágenes, categorías, títulos y descripciones de resultados.
 
 ## Personalizar la paleta y tipografías
@@ -99,15 +246,24 @@ Todo el sistema visual está en `app/globals.css`, dentro de `:root`:
 - Beige, tonos tierra, café, blanco cálido y dorado.
 - Tipografías: Cormorant Garamond (títulos) y Jost (texto).
 
+## Seguridad y privacidad
+
+- Las pacientes solo pueden ver y modificar sus propias citas; las rutas de administración exigen perfil con rol `admin`.
+- Los comprobantes se guardan en un bucket privado y se abren con enlaces firmados por 5 minutos.
+- La llave `service_role` solo se usa del lado servidor. No la incluyas en el cliente ni en repositorios públicos.
+- RLS está activado en todas las tablas de negocio. La creación de citas pasa por la función `book_appointment`, que solo puede ejecutar `service_role`.
+- Antes de lanzar, revisa la política de tratamiento de datos personales y de historias clínicas aplicable en Colombia y añade los textos legales que correspondan.
+
 ## Revisión antes del lanzamiento
 
 - Confirmar con Tania la redacción exacta de sus credenciales y servicios.
 - Verificar las credenciales profesionales y los requisitos de publicidad médica aplicables en Colombia.
+- Cargar los datos reales de Nequi/Bancolombia, la seña y los horarios reales en `/admin`.
 - No publicar documentos personales ni números de identificación adicionales.
 - Confirmar que las fotografías, las imágenes de resultados y cualquier testimonio tengan autorización de uso de las pacientes.
 - Confirmar direcciones exactas de atención en Apartadó, Medellín y Frontino si se desean mostrar públicamente (actualmente se indica que la dirección se comparte al confirmar la cita).
-- Revisar el sitio en móvil y escritorio.
-- Conectar el dominio cuando se haya comprado.
+- Revisar el sitio en móvil y escritorio, y probar un ciclo completo de reserva → comprobante → confirmación → cuenta de paciente.
+- Conectar el dominio cuando se haya comprado y actualizar las URLs en Supabase Auth.
 
 ## Nota médica
 

@@ -1,7 +1,9 @@
 import Image from "next/image";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowUpRight,
+  CalendarDays,
   Clock,
   GraduationCap,
   Instagram,
@@ -105,20 +107,20 @@ const cities = [
 
 const visitSteps = [
   {
-    title: "Escríbeme por WhatsApp",
-    text: "Cuéntame en qué ciudad deseas atenderte y qué te gustaría mejorar o prevenir."
+    title: "Elige día y hora",
+    text: "Entra a «Agendar cita», elige el tipo de valoración, la ciudad, la fecha y la hora disponibles."
   },
   {
-    title: "Coordinemos tu cita",
-    text: "Confirmamos fecha, hora y disponibilidad según la programación de jornadas en cada ciudad."
+    title: "Crea tu cuenta",
+    text: "Regístrate con tu nombre, WhatsApp y correo. El horario queda reservado durante 2 horas."
   },
   {
-    title: "Comparte tu información",
-    text: "Cuéntame tus objetivos, antecedentes médicos relevantes y tratamientos estéticos previos."
+    title: "Paga y sube tu comprobante",
+    text: "Paga la seña por Nequi o transferencia Bancolombia y sube el comprobante desde tu cita."
   },
   {
-    title: "Recibe tus indicaciones",
-    text: "Te comparto las recomendaciones previas y posteriores a tu valoración o procedimiento."
+    title: "Recibe la confirmación",
+    text: "La Dra. Tania verifica el pago y confirma tu cita. Te comparte la dirección y las indicaciones previas."
   }
 ];
 
@@ -145,7 +147,20 @@ const faqs = [
   },
   {
     question: "¿Cómo agendo mi cita?",
-    answer: `A través de WhatsApp Business al ${WHATSAPP_DISPLAY}. Escríbeme contándome en qué ciudad deseas atenderte y qué te gustaría consultar.`
+    answer:
+      "Desde el botón «Agendar cita» de esta página: elige el servicio, la ciudad, la fecha y la hora, crea tu cuenta y sube tu comprobante de pago. También puedes escribir por WhatsApp al " +
+      WHATSAPP_DISPLAY +
+      "."
+  },
+  {
+    question: "¿Cómo pago mi cita?",
+    answer:
+      "Al reservar, el horario se guarda durante 2 horas. Puedes pagar la seña por Nequi o transferencia Bancolombia y subir el comprobante desde tu cita. La cita queda confirmada cuando la Dra. Tania verifica el pago."
+  },
+  {
+    question: "¿Puedo cancelar o cambiar mi cita?",
+    answer:
+      "Puedes cancelar desde «Mi cuenta» mientras la cita esté pendiente de pago o de revisión. Si ya está confirmada, escríbele a la Dra. Tania por WhatsApp para revisar un cambio según disponibilidad."
   },
   {
     question: "¿Quién realiza los procedimientos?",
@@ -185,18 +200,17 @@ export default function Home() {
               naturales.
             </p>
             <div className="hero-actions">
-              <a
-                className="button button-primary"
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <Link className="button button-primary" href="/agendar">
                 Agenda tu valoración <ArrowUpRight size={17} />
-              </a>
+              </Link>
               <a className="button button-ghost" href="#resultados">
                 Ver resultados <ArrowDown size={16} />
               </a>
             </div>
+            <p className="hero-booking-note">
+              <CalendarDays size={15} aria-hidden="true" />
+              Agenda en línea · Seña por Nequi o transferencia Bancolombia
+            </p>
             <ul className="hero-trust">
               <li>
                 <GraduationCap size={17} aria-hidden="true" />
@@ -496,23 +510,19 @@ export default function Home() {
                 <h3>{city.name}</h3>
                 <p className="city-region">Antioquia, Colombia</p>
                 <p>{city.note}</p>
-                <a
-                  href={buildWhatsAppUrl(
-                    `Hola, Dra. Tania. Quisiera agendar una valoración en ${city.name}.`
-                  )}
-                  target="_blank"
-                  rel="noreferrer"
+                <Link
+                  href={`/agendar?city=${encodeURIComponent(city.name)}`}
                 >
                   Agendar en {city.name} <ArrowUpRight size={15} />
-                </a>
+                </Link>
               </article>
             ))}
           </div>
 
           <p className="appointment-note">
             <Clock size={15} aria-hidden="true" />
-            Atención únicamente con cita previa. Modalidad de agendamiento:
-            WhatsApp Business.
+            Atención únicamente con cita previa. Agenda en línea o por WhatsApp
+            Business.
           </p>
         </div>
       </section>
@@ -527,17 +537,23 @@ export default function Home() {
             </h2>
             <p className="section-copy">
               La atención se realiza bajo cita previa, de acuerdo con la
-              disponibilidad y programación de jornadas en cada ciudad. El
-              agendamiento se gestiona a través de WhatsApp Business.
+              disponibilidad y programación de jornadas en cada ciudad. Puedes
+              reservar en línea y pagar tu seña por Nequi o transferencia
+              Bancolombia; también puedes escribirme por WhatsApp.
             </p>
-            <a
-              className="button button-primary"
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MessageCircle size={17} /> Escríbeme por WhatsApp
-            </a>
+            <div className="before-cta-row">
+              <Link className="button button-primary" href="/agendar">
+                <CalendarDays size={17} /> Agendar cita en línea
+              </Link>
+              <a
+                className="button button-ghost"
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle size={17} /> Preguntar por WhatsApp
+              </a>
+            </div>
           </div>
 
           <ol className="visit-list">
@@ -605,14 +621,17 @@ export default function Home() {
             necesidades y las opciones adecuadas para ti.
           </p>
           <div className="contact-actions">
+            <Link className="button button-light" href="/agendar">
+              <CalendarDays size={17} /> Agendar cita en línea{" "}
+              <ArrowUpRight size={16} />
+            </Link>
             <a
-              className="button button-light"
+              className="button button-outline-light"
               href={WHATSAPP_URL}
               target="_blank"
               rel="noreferrer"
             >
-              <MessageCircle size={17} /> Escríbeme por WhatsApp{" "}
-              <ArrowUpRight size={16} />
+              <MessageCircle size={17} /> Escríbeme por WhatsApp
             </a>
             <a
               className="button button-outline-light"
@@ -669,6 +688,14 @@ export default function Home() {
             <a href="#resultados">Resultados</a>
             <a href="#enfoque">Mi enfoque</a>
             <a href="#preguntas">Preguntas</a>
+          </div>
+
+          <div className="footer-col">
+            <h4>Agenda</h4>
+            <Link href="/agendar">Agendar cita</Link>
+            <Link href="/cuenta">Mi cuenta</Link>
+            <Link href="/ingresar">Iniciar sesión</Link>
+            <Link href="/admin/login">Acceso Dra. Tania</Link>
           </div>
 
           <div className="footer-col">
