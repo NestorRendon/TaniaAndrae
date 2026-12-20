@@ -20,11 +20,7 @@ import {
   getBogotaNow
 } from "../lib/datetime";
 import { buildWhatsAppUrl } from "../lib/links";
-import {
-  PAYMENT_METHOD_LABELS,
-  type AppointmentStatus,
-  type PaymentMethod
-} from "../lib/types";
+import type { AppointmentStatus } from "../lib/types";
 
 type PatientAppointment = {
   id: string;
@@ -35,10 +31,6 @@ type PatientAppointment = {
   start_time: string;
   end_time: string;
   status: AppointmentStatus;
-  payment_method: PaymentMethod | null;
-  payment_reference: string | null;
-  payment_receipt_path: string | null;
-  expires_at: string | null;
 };
 
 type MeResponse = {
@@ -57,14 +49,6 @@ function dateBlock(dateStr: string) {
       .format(date)
       .replace(".", "")
   };
-}
-
-function formatExpiry(iso: string) {
-  return new Intl.DateTimeFormat("es-CO", {
-    timeZone: "America/Bogota",
-    hour: "numeric",
-    minute: "2-digit"
-  }).format(new Date(iso));
 }
 
 export default function AccountClient() {
@@ -118,9 +102,7 @@ export default function AccountClient() {
 
   const { activeAppointments, history } = useMemo(() => {
     const activeStatuses: AppointmentStatus[] = [
-      "pending_payment",
       "pending_confirmation",
-      "payment_review",
       "confirmed"
     ];
     const activeList = appointments
@@ -180,15 +162,8 @@ export default function AccountClient() {
 
   const renderCard = (appointment: PatientAppointment, isHistory = false) => {
     const block = dateBlock(appointment.appointment_date);
-    const canPay =
-      !isHistory &&
-      (appointment.status === "pending_payment" ||
-        appointment.status === "payment_review");
     const canCancel =
-      (appointment.status === "pending_payment" ||
-        appointment.status === "pending_confirmation" ||
-        appointment.status === "payment_review") &&
-      (!isHistory || appointment.status === "payment_review");
+      !isHistory && appointment.status === "pending_confirmation";
 
     return (
       <article className="account-card" key={appointment.id}>
@@ -212,22 +187,11 @@ export default function AccountClient() {
             {formatTime(appointment.start_time)} – {formatTime(appointment.end_time)}
           </p>
 
-          {appointment.status === "pending_payment" && appointment.expires_at && (
-            <p className="account-warning">
-              Horario reservado hasta las {formatExpiry(appointment.expires_at)}{" "}
-              (hora Colombia) para que subas tu comprobante de pago.
-            </p>
-          )}
           {appointment.status === "pending_confirmation" && (
             <p className="account-info">
-              Tu cita está pendiente de confirmación por la Dra. Tania. Este
-              servicio no requiere seña en línea.
-            </p>
-          )}
-          {appointment.status === "payment_review" && (
-            <p className="account-info">
-              Comprobante recibido. La Dra. Tania lo verificará y confirmará tu
-              cita.
+              Tu cita está pendiente de confirmación por la Dra. Tania. Te
+              escribirá por WhatsApp para confirmar el horario y compartirte la
+              dirección.
             </p>
           )}
           {appointment.status === "confirmed" && (
@@ -236,42 +200,9 @@ export default function AccountClient() {
               confirmar la cita.
             </p>
           )}
-          {appointment.status === "expired" && (
-            <p className="account-warning">
-              La reserva venció antes de recibir el comprobante. Puedes agendar
-              de nuevo.
-            </p>
-          )}
-          {appointment.payment_method && (
-            <p className="account-payment">
-              Pago: {PAYMENT_METHOD_LABELS[appointment.payment_method]}
-              {appointment.payment_reference
-                ? ` · Ref. ${appointment.payment_reference}`
-                : ""}
-            </p>
-          )}
         </div>
 
         <div className="account-card-actions">
-          {canPay && (
-            <Link
-              className="button button-primary button-sm"
-              href={`/pago/${appointment.id}`}
-            >
-              {appointment.status === "pending_payment"
-                ? "Pagar y subir comprobante"
-                : "Ver comprobante"}
-              <ArrowRight size={15} />
-            </Link>
-          )}
-          {appointment.status === "pending_confirmation" && !isHistory && (
-            <Link
-              className="button button-outline button-sm"
-              href={`/pago/${appointment.id}`}
-            >
-              Ver detalle <ArrowRight size={15} />
-            </Link>
-          )}
           {appointment.status === "confirmed" && !isHistory && (
             <>
               <a
@@ -301,14 +232,6 @@ export default function AccountClient() {
               </a>
             </>
           )}
-          {isHistory && appointment.status !== "confirmed" && (
-            <Link
-              className="button button-outline button-sm"
-              href={`/pago/${appointment.id}`}
-            >
-              Ver detalle
-            </Link>
-          )}
           {canCancel && (
             <button
               type="button"
@@ -337,8 +260,7 @@ export default function AccountClient() {
               <em>Todo en un solo lugar.</em>
             </h1>
             <p className="page-hero-lead">
-              Consulta tus próximas citas, completa tus pagos y revisa tu
-              historial.
+              Consulta tus próximas citas y revisa tu historial.
             </p>
           </div>
           <div className="account-hero-actions">
@@ -414,7 +336,7 @@ export default function AccountClient() {
 
               {history.length === 0 ? (
                 <p className="muted-note">
-                  Aquí verás tus citas atendidas, canceladas o vencidas.
+                  Aquí verás tus citas atendidas o canceladas.
                 </p>
               ) : (
                 <div className="account-list">

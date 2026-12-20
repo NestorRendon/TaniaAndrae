@@ -15,7 +15,6 @@ import {
   UserRound
 } from "lucide-react";
 import {
-  formatCOP,
   formatDateLong,
   formatTime
 } from "../lib/datetime";
@@ -26,7 +25,7 @@ import {
 } from "../lib/links";
 import type { Profile, Service } from "../lib/types";
 
-type PublicService = Service & { deposit_effective_cop: number };
+type PublicService = Service;
 
 type Slot = { time: string; endTime: string; label: string };
 type BookingDay = {
@@ -343,9 +342,9 @@ export default function BookingClient({
       }
 
       if (data.appointment?.id) {
-        router.push(`/pago/${data.appointment.id}`);
+        router.push("/cuenta");
       } else {
-        setBookingError("La cita se creó, pero no se pudo abrir el pago. Revisa «Mi cuenta».");
+        setBookingError("La cita se creó, pero no se pudo abrir tu cuenta. Revisa «Mi cuenta».");
       }
     } catch {
       setBookingError("No se pudo conectar con el servidor. Inténtalo de nuevo.");
@@ -374,9 +373,8 @@ export default function BookingClient({
             Reserva tu <em>valoración.</em>
           </h1>
           <p className="page-hero-lead">
-            Elige el tipo de valoración, la ciudad, el día y la hora. Si el
-            servicio tiene seña, tu horario queda reservado durante 2 horas
-            mientras compartes el comprobante de pago por Nequi o Bancolombia.
+            Elige el tipo de valoración, la ciudad, el día y la hora. Tu
+            horario queda reservado mientras la Dra. Tania confirma tu cita.
           </p>
           <ol className="booking-steps-strip" aria-label="Pasos para agendar">
             <li>
@@ -389,7 +387,7 @@ export default function BookingClient({
               <span>03</span> Tus datos
             </li>
             <li>
-              <span>04</span> Pago y confirmación
+              <span>04</span> Confirmación
             </li>
           </ol>
         </div>
@@ -472,12 +470,6 @@ export default function BookingClient({
                               <span>
                                 <Clock size={13} aria-hidden="true" />{" "}
                                 {service.duration_minutes} min
-                              </span>
-                              <span>
-                                Seña:{" "}
-                                {service.deposit_effective_cop > 0
-                                  ? formatCOP(service.deposit_effective_cop)
-                                  : "sin pago en línea"}
                               </span>
                             </span>
                           </span>
@@ -679,8 +671,8 @@ export default function BookingClient({
                 <div>
                   <h2>Tus datos y confirmación</h2>
                   <p>
-                    Crea tu cuenta o inicia sesión para guardar la cita. Después
-                    podrás subir tu comprobante y seguir el estado.
+                    Crea tu cuenta o inicia sesión para guardar la cita. Luego
+                    podrás seguir su estado desde «Mi cuenta».
                   </p>
                 </div>
               </div>
@@ -891,20 +883,12 @@ export default function BookingClient({
                       className="button button-primary"
                       disabled={bookingBusy || !consent}
                     >
-                      {bookingBusy
-                        ? "Reservando horario…"
-                        : selectedService &&
-                            selectedService.deposit_effective_cop <= 0
-                          ? "Reservar horario"
-                          : "Reservar horario y ir al pago"}
+                      {bookingBusy ? "Reservando horario…" : "Reservar horario"}
                       <ArrowRight size={16} />
                     </button>
                     <span className="secure-note">
-                      <ShieldCheck size={15} aria-hidden="true" />{" "}
-                      {selectedService &&
-                      selectedService.deposit_effective_cop <= 0
-                        ? "Este servicio no requiere seña en línea. La Dra. Tania confirmará tu cita."
-                        : "El horario se guarda por 2 horas. La cita queda confirmada cuando la Dra. Tania verifica el pago."}
+                      <ShieldCheck size={15} aria-hidden="true" /> Tu cita queda
+                      pendiente de confirmación por la Dra. Tania.
                     </span>
                   </div>
                 </form>
@@ -948,22 +932,11 @@ export default function BookingClient({
                     : "—"}
                 </dd>
               </div>
-              <div className="summary-total">
-                <dt>Seña</dt>
-                <dd>
-                  {selectedService
-                    ? selectedService.deposit_effective_cop > 0
-                      ? formatCOP(selectedService.deposit_effective_cop)
-                      : "Sin seña en línea"
-                    : "—"}
-                </dd>
-              </div>
             </dl>
 
             <p className="summary-note">
-              {selectedService && selectedService.deposit_effective_cop <= 0
-                ? "Este servicio no requiere seña en línea. La Dra. Tania confirmará tu cita manualmente."
-                : "La seña se paga por Nequi o transferencia Bancolombia. La Dra. Tania confirma cada pago manualmente antes de dar la cita por confirmada."}
+              La cita queda pendiente de confirmación. La Dra. Tania revisará tu
+              reserva y te confirmará por WhatsApp.
             </p>
 
             <div className="summary-links">

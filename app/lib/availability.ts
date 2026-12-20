@@ -12,7 +12,6 @@ export type AppointmentBlock = {
   start_time: string;
   end_time: string;
   status: AppointmentStatus;
-  expires_at: string | null;
 };
 
 export type SlotOption = {
@@ -21,21 +20,11 @@ export type SlotOption = {
   label: string;
 };
 
-export function isBlockingAppointment(
-  appointment: AppointmentBlock,
-  nowIso: string
-) {
-  if (
+export function isBlockingAppointment(appointment: AppointmentBlock) {
+  return (
     appointment.status === "pending_confirmation" ||
-    appointment.status === "payment_review" ||
     appointment.status === "confirmed"
-  ) {
-    return true;
-  }
-  if (appointment.status === "pending_payment") {
-    return !appointment.expires_at || appointment.expires_at > nowIso;
-  }
-  return false;
+  );
 }
 
 export function buildSlotsForDay(input: {
@@ -43,7 +32,7 @@ export function buildSlotsForDay(input: {
   rules: AvailabilityRule[];
   serviceDuration: number;
   appointments: AppointmentBlock[];
-  now: { date: string; minutes: number; iso: string };
+  now: { date: string; minutes: number };
 }): SlotOption[] {
   const { date, rules, serviceDuration, appointments, now } = input;
 
@@ -52,9 +41,7 @@ export function buildSlotsForDay(input: {
   const weekday = getWeekday(date);
   const minStart =
     date === now.date ? now.minutes + MIN_LEAD_MINUTES : -1;
-  const blocking = appointments.filter((appointment) =>
-    isBlockingAppointment(appointment, now.iso)
-  );
+  const blocking = appointments.filter(isBlockingAppointment);
 
   const slots = new Map<string, SlotOption>();
 

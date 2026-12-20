@@ -1,5 +1,5 @@
 -- =============================================================
--- Dra. Tania Andrade · Agenda, pagos e historial clínico básico
+-- Dra. Tania Andrade · Agenda e historial clínico básico
 -- Ejecutar completo en Supabase → SQL Editor → New query → Run.
 -- Es idempotente: se puede volver a ejecutar sin borrar datos.
 -- =============================================================
@@ -8,13 +8,10 @@ create extension if not exists pgcrypto;
 
 do $$ begin
   create type public.appointment_status as enum (
-    'pending_payment',
     'pending_confirmation',
-    'payment_review',
     'confirmed',
     'completed',
-    'cancelled',
-    'expired'
+    'cancelled'
   );
 exception when duplicate_object then null;
 end $$;
@@ -48,12 +45,24 @@ create table if not exists public.services (
   duration_minutes integer not null default 45
     check (duration_minutes between 10 and 240),
   price_cop integer check (price_cop is null or price_cop >= 0),
-  deposit_cop integer check (deposit_cop is null or deposit_cop >= 0),
   active boolean not null default true,
   sort_order integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Limpieza de columnas y tablas del flujo de pagos en proyectos anteriores.
+alter table public.services drop column if exists deposit_cop;
+drop table if exists public.clinic_settings;
+do $$
+begin
+  if to_regclass('storage.objects') is not null then
+    delete from storage.objects where bucket_id = 'comprobantes';
+  end if;
+  if to_regclass('storage.buckets') is not null then
+    delete from storage.buckets where id = 'comprobantes';
+  end if;
+end $$;
 
 -- -------------------------------------------------------------
 -- Disponibilidad semanal por ciudad
@@ -91,27 +100,6 @@ create index if not exists blocked_dates_date_idx
   on public.blocked_dates (blocked_date);
 
 -- -------------------------------------------------------------
--- Configuración de pagos (fila única)
--- -------------------------------------------------------------
-create table if not exists public.clinic_settings (
-  id integer primary key default 1 check (id = 1),
-  nequi_number text not null default '',
-  nequi_holder text not null default '',
-  bancolombia_account_type text not null default 'Ahorros',
-  bancolombia_account_number text not null default '',
-  bancolombia_holder text not null default '',
-  bancolombia_key text not null default '',
-  default_deposit_cop integer not null default 50000
-    check (default_deposit_cop >= 0),
-  payment_instructions text not null default '',
-  updated_at timestamptz not null default now()
-);
-
-insert into public.clinic_settings (id)
-values (1)
-on conflict (id) do nothing;
-
--- -------------------------------------------------------------
 -- Citas
 -- -------------------------------------------------------------
 create table if not exists public.appointments (
@@ -124,18 +112,22 @@ create table if not exists public.appointments (
   appointment_date date not null,
   start_time time not null,
   end_time time not null,
-  status public.appointment_status not null default 'pending_payment',
+  status public.appointment_status not null default 'pending_confirmation',
   patient_notes text,
   admin_notes text,
-  payment_method text
-    check (payment_method is null or payment_method in ('bancolombia', 'nequi')),
-  payment_reference text,
-  payment_receipt_path text,
-  payment_verified_at timestamptz,
-  expires_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Limpieza de columnas del flujo de pagos en proyectos anteriores.
+alter table public.appointments
+  alter column status set default 'pending_confirmation';
+alter table public.appointments
+  drop column if exists payment_method,
+  drop column if exists payment_reference,
+  drop column if exists payment_receipt_path,
+  drop column if exists payment_verified_at,
+  drop column if exists expires_at;
 
 create index if not exists appointments_patient_idx
   on public.appointments (patient_id, appointment_date desc);
@@ -221,9 +213,6 @@ declare
   v_end time;
   v_now_bogota timestamp := (now() at time zone 'America/Bogota');
   v_appointment public.appointments%rowtype;
-  v_deposit integer;
-  v_status public.appointment_status := 'pending_payment';
-  v_expires timestamptz := now() + interval '2 hours';
 begin
   if p_patient_id is null then
     raise exception 'Sesión no válida.';
@@ -247,17 +236,6 @@ begin
 
   v_duration := (v_service.duration_minutes || ' minutes')::interval;
   v_end := p_start + v_duration;
-
-  select coalesce(
-    v_service.deposit_cop,
-    (select default_deposit_cop from public.clinic_settings where id = 1),
-    0
-  ) into v_deposit;
-
-  if v_deposit <= 0 then
-    v_status := 'pending_confirmation';
-    v_expires := null;
-  end if;
 
   if (p_date + p_start) < (v_now_bogota + interval '2 hours') then
     raise exception 'La fecha y hora seleccionadas ya no están disponibles. Elige otro horario.';
@@ -291,18 +269,11 @@ begin
   -- Serializa las reservas de una misma fecha para evitar dobles citas.
   perform pg_advisory_xact_lock(hashtext('appointments:' || p_date::text));
 
-  update public.appointments
-     set status = 'expired'
-   where appointment_date = p_date
-     and status = 'pending_payment'
-     and expires_at is not null
-     and expires_at < now();
-
   if exists (
     select 1
     from public.appointments a
     where a.appointment_date = p_date
-      and a.status in ('pending_payment', 'pending_confirmation', 'payment_review', 'confirmed')
+      and a.status in ('pending_confirmation', 'confirmed')
       and a.start_time < v_end
       and a.end_time > p_start
   ) then
@@ -319,8 +290,7 @@ begin
     start_time,
     end_time,
     patient_notes,
-    status,
-    expires_at
+    status
   )
   values (
     p_patient_id,
@@ -332,8 +302,7 @@ begin
     p_start,
     v_end,
     nullif(trim(coalesce(p_notes, '')), ''),
-    v_status,
-    v_expires
+    'pending_confirmation'
   )
   returning * into v_appointment;
 
@@ -355,7 +324,6 @@ alter table public.profiles enable row level security;
 alter table public.services enable row level security;
 alter table public.availability_rules enable row level security;
 alter table public.blocked_dates enable row level security;
-alter table public.clinic_settings enable row level security;
 alter table public.appointments enable row level security;
 
 drop policy if exists "profiles_select_own" on public.profiles;
@@ -374,80 +342,64 @@ create policy "appointments_select_own"
   using (auth.uid() = patient_id);
 
 -- -------------------------------------------------------------
--- Bucket privado para comprobantes de pago
--- -------------------------------------------------------------
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values (
-  'comprobantes',
-  'comprobantes',
-  false,
-  8388608,
-  array['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
-)
-on conflict (id) do update
-  set public = false,
-      file_size_limit = excluded.file_size_limit,
-      allowed_mime_types = excluded.allowed_mime_types;
-
--- -------------------------------------------------------------
 -- Datos iniciales (puedes editarlos desde /admin)
 -- -------------------------------------------------------------
 insert into public.services (
-  name, category, description, duration_minutes, price_cop, deposit_cop, sort_order
+  name, category, description, duration_minutes, price_cop, sort_order
 )
 select seed.name, seed.category, seed.description, seed.duration_minutes,
-       seed.price_cop, seed.deposit_cop, seed.sort_order
+       seed.price_cop, seed.sort_order
 from (
   values
     (
       'Valoración médica estética',
       'Valoración',
       'Consulta inicial para escuchar tus objetivos, revisar antecedentes y definir el plan de tratamiento más adecuado.',
-      40, null::integer, null::integer, 1
+      40, null::integer, 1
     ),
     (
       'Valoración · Armonización facial y líneas de expresión',
       'Armonización facial',
       'Valoración enfocada en expresión facial, proporciones, volumen y líneas de expresión.',
-      45, null::integer, null::integer, 2
+      45, null::integer, 2
     ),
     (
       'Valoración · Bioestimulación y firmeza',
       'Bioestimulación y firmeza',
       'Evaluación de firmeza, elasticidad y calidad de la piel para definir un plan progresivo.',
-      45, null::integer, null::integer, 3
+      45, null::integer, 3
     ),
     (
       'Valoración · Calidad y rejuvenecimiento de la piel',
       'Calidad de piel',
       'Valoración de textura, hidratación, luminosidad y signos de envejecimiento.',
-      45, null::integer, null::integer, 4
+      45, null::integer, 4
     ),
     (
       'Valoración · Manchas, acné y textura',
       'Manchas y acné',
       'Evaluación médica de melasma, manchas, acné, cicatrices y textura cutánea.',
-      45, null::integer, null::integer, 5
+      45, null::integer, 5
     ),
     (
       'Valoración · Medicina capilar',
       'Medicina capilar',
       'Evaluación del cuero cabelludo y del cabello para orientar alternativas de manejo.',
-      45, null::integer, null::integer, 6
+      45, null::integer, 6
     ),
     (
       'Valoración · Medicina estética corporal',
       'Corporal',
       'Valoración de objetivos de firmeza, calidad de la piel y adiposidad localizada.',
-      45, null::integer, null::integer, 7
+      45, null::integer, 7
     ),
     (
       'Seguimiento médico',
       'Seguimiento',
       'Control posterior a un procedimiento o revisión de evolución.',
-      20, null::integer, 0, 8
+      20, null::integer, 8
     )
-) as seed(name, category, description, duration_minutes, price_cop, deposit_cop, sort_order)
+) as seed(name, category, description, duration_minutes, price_cop, sort_order)
 where not exists (select 1 from public.services);
 
 -- Disponibilidad inicial de ejemplo: lunes a viernes, 9:00–12:00 y 14:00–17:00

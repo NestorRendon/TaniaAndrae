@@ -15,7 +15,6 @@ type ServiceBody = {
   description?: string;
   duration_minutes?: number | string;
   price_cop?: number | string | null;
-  deposit_cop?: number | string | null;
   active?: boolean;
   sort_order?: number | string;
 };
@@ -37,7 +36,6 @@ function parseService(body: ServiceBody) {
   const description = cleanText(body.description, 700) || null;
   const duration = Number(body.duration_minutes);
   const price = parseCop(body.price_cop);
-  const deposit = parseCop(body.deposit_cop);
   const sortOrder = Number(body.sort_order ?? 0);
   const active = body.active !== false;
 
@@ -46,7 +44,6 @@ function parseService(body: ServiceBody) {
     return { error: "La duración debe estar entre 10 y 240 minutos." };
   }
   if (!price.ok) return { error: "El precio debe ser un número entero mayor o igual a 0." };
-  if (!deposit.ok) return { error: "La seña debe ser un número entero mayor o igual a 0." };
   if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 9999) {
     return { error: "El orden debe ser un número entero." };
   }
@@ -58,7 +55,6 @@ function parseService(body: ServiceBody) {
       description,
       duration_minutes: duration,
       price_cop: price.value,
-      deposit_cop: deposit.value,
       active,
       sort_order: sortOrder
     }
@@ -74,7 +70,7 @@ export async function GET() {
     const { data, error } = await admin
       .from("services")
       .select(
-        "id, name, category, description, duration_minutes, price_cop, deposit_cop, active, sort_order"
+        "id, name, category, description, duration_minutes, price_cop, active, sort_order"
       )
       .order("sort_order")
       .order("name");
@@ -102,7 +98,7 @@ export async function POST(request: Request) {
       .from("services")
       .insert(parsed.value)
       .select(
-        "id, name, category, description, duration_minutes, price_cop, deposit_cop, active, sort_order"
+        "id, name, category, description, duration_minutes, price_cop, active, sort_order"
       )
       .single();
 
@@ -127,7 +123,7 @@ export async function PATCH(request: Request) {
     const { data: existing, error: readError } = await admin
       .from("services")
       .select(
-        "id, name, category, description, duration_minutes, price_cop, deposit_cop, active, sort_order"
+        "id, name, category, description, duration_minutes, price_cop, active, sort_order"
       )
       .eq("id", body.id)
       .maybeSingle();
@@ -143,7 +139,7 @@ export async function PATCH(request: Request) {
       .update(parsed.value)
       .eq("id", body.id)
       .select(
-        "id, name, category, description, duration_minutes, price_cop, deposit_cop, active, sort_order"
+        "id, name, category, description, duration_minutes, price_cop, active, sort_order"
       )
       .single();
 

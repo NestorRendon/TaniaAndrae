@@ -129,8 +129,8 @@ export default function LoginClient({ next }: { next: string }) {
               Agenda tu cita y <em>síguela paso a paso.</em>
             </h1>
             <p>
-              Con tu cuenta puedes reservar tu valoración, subir el comprobante
-              de pago y consultar el estado de tu cita en cualquier momento.
+              Con tu cuenta puedes reservar tu valoración y consultar el estado
+              de tu cita en cualquier momento.
             </p>
             <ul className="login-benefits">
               <li>
@@ -147,10 +147,10 @@ export default function LoginClient({ next }: { next: string }) {
                   <ShieldCheck size={17} aria-hidden="true" />
                 </span>
                 <div>
-                  <strong>Pago seguro y verificado</strong>
+                  <strong>Confirmación personal</strong>
                   <p>
-                    Paga por Nequi o Bancolombia y sube tu comprobante. La Dra.
-                    Tania confirma cada pago.
+                    La Dra. Tania revisa tu reserva y te confirma la cita por
+                    WhatsApp.
                   </p>
                 </div>
               </li>

@@ -10,7 +10,6 @@ type Draft = {
   description: string;
   duration_minutes: string;
   price_cop: string;
-  deposit_cop: string;
   sort_order: string;
   active: boolean;
 };
@@ -25,10 +24,6 @@ function draftFromService(service: Service): Draft {
       service.price_cop === null || service.price_cop === undefined
         ? ""
         : String(service.price_cop),
-    deposit_cop:
-      service.deposit_cop === null || service.deposit_cop === undefined
-        ? ""
-        : String(service.deposit_cop),
     sort_order: String(service.sort_order ?? 0),
     active: service.active
   };
@@ -40,7 +35,6 @@ const emptyDraft: Draft = {
   description: "",
   duration_minutes: "45",
   price_cop: "",
-  deposit_cop: "",
   sort_order: "",
   active: true
 };
@@ -84,8 +78,6 @@ function ServiceEditor({
           description: draft.description,
           duration_minutes: Number(draft.duration_minutes),
           price_cop: draft.price_cop.trim() === "" ? null : Number(draft.price_cop),
-          deposit_cop:
-            draft.deposit_cop.trim() === "" ? null : Number(draft.deposit_cop),
           sort_order: Number(draft.sort_order || 0),
           active: draft.active
         })
@@ -159,7 +151,7 @@ function ServiceEditor({
         />
       </label>
 
-      <div className="form-grid four">
+      <div className="form-grid three">
         <label className="field">
           <span>Duración (min)</span>
           <input
@@ -186,17 +178,6 @@ function ServiceEditor({
           />
         </label>
         <label className="field">
-          <span>Seña (COP)</span>
-          <input
-            type="number"
-            min={0}
-            step={1000}
-            value={draft.deposit_cop}
-            onChange={(event) => setField("deposit_cop", event.target.value)}
-            placeholder="Por defecto"
-          />
-        </label>
-        <label className="field">
           <span>Orden</span>
           <input
             type="number"
@@ -207,12 +188,6 @@ function ServiceEditor({
           />
         </label>
       </div>
-
-      <p className="field-hint">
-        Si dejas la seña vacía, se usa la seña por defecto configurada en
-        «Pagos». Escribe 0 para que este servicio no requiera seña en línea: la
-        cita quedará pendiente de tu confirmación.
-      </p>
 
       {error && (
         <p className="form-error" role="alert">
@@ -292,10 +267,6 @@ export default function AdminServices() {
           duration_minutes: Number(newDraft.duration_minutes),
           price_cop:
             newDraft.price_cop.trim() === "" ? null : Number(newDraft.price_cop),
-          deposit_cop:
-            newDraft.deposit_cop.trim() === ""
-              ? null
-              : Number(newDraft.deposit_cop),
           sort_order:
             newDraft.sort_order.trim() === ""
               ? nextSortOrder
@@ -339,7 +310,7 @@ export default function AdminServices() {
       <p className="admin-callout">
         Estos son los motivos de cita que aparecen en la agenda en línea. Los
         tratamientos del catálogo público se editan en el código del sitio; aquí
-        controlas lo que una paciente puede reservar, su duración y la seña.
+        controlas lo que una paciente puede reservar y su duración.
       </p>
 
       {info && (
@@ -421,7 +392,7 @@ export default function AdminServices() {
           />
         </label>
 
-        <div className="form-grid four">
+        <div className="form-grid three">
           <label className="field">
             <span>Duración (min) *</span>
             <input
@@ -453,22 +424,6 @@ export default function AdminServices() {
                 }))
               }
               placeholder="Opcional"
-            />
-          </label>
-          <label className="field">
-            <span>Seña (COP)</span>
-            <input
-              type="number"
-              min={0}
-              step={1000}
-              value={newDraft.deposit_cop}
-              onChange={(event) =>
-                setNewDraft((current) => ({
-                  ...current,
-                  deposit_cop: event.target.value
-                }))
-              }
-              placeholder="Por defecto"
             />
           </label>
           <label className="field">

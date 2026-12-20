@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Clock,
-  FileText,
   MapPin,
   MessageCircle,
   Mail,
@@ -16,15 +15,11 @@ import {
   formatTime,
   getBogotaNow
 } from "../lib/datetime";
-import {
-  PAYMENT_METHOD_LABELS,
-  type Appointment,
-  type AppointmentStatus
-} from "../lib/types";
+import type { Appointment, AppointmentStatus } from "../lib/types";
 
 type Filter =
   | "active"
-  | "review"
+  | "pending"
   | "confirmed"
   | "today"
   | "history"
@@ -32,7 +27,7 @@ type Filter =
 
 const FILTER_LABELS: Record<Filter, string> = {
   active: "Activas",
-  review: "Por revisar",
+  pending: "Por confirmar",
   confirmed: "Confirmadas",
   today: "Hoy",
   history: "Historial",
@@ -40,16 +35,13 @@ const FILTER_LABELS: Record<Filter, string> = {
 };
 
 const ACTIVE_STATUSES: AppointmentStatus[] = [
-  "pending_payment",
   "pending_confirmation",
-  "payment_review",
   "confirmed"
 ];
 
 const HISTORY_STATUSES: AppointmentStatus[] = [
   "completed",
-  "cancelled",
-  "expired"
+  "cancelled"
 ];
 
 function dateParts(dateStr: string) {
@@ -69,26 +61,6 @@ function normalize(value: string) {
     .toLowerCase();
 }
 
-function formatExpiry(iso: string) {
-  return new Intl.DateTimeFormat("es-CO", {
-    timeZone: "America/Bogota",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit"
-  }).format(new Date(iso));
-}
-
-function formatVerified(iso: string) {
-  return new Intl.DateTimeFormat("es-CO", {
-    timeZone: "America/Bogota",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit"
-  }).format(new Date(iso));
-}
-
 export default function AdminAppointments() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,7 +69,6 @@ export default function AdminAppointments() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busyId, setBusyId] = useState("");
-  const [receiptBusyId, setReceiptBusyId] = useState("");
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
 
   const load = useCallback(async (silent = false) => {
@@ -136,7 +107,7 @@ export default function AdminAppointments() {
   const counts = useMemo(() => {
     const result: Record<Filter, number> = {
       active: 0,
-      review: 0,
+      pending: 0,
       confirmed: 0,
       today: 0,
       history: 0,
@@ -144,9 +115,7 @@ export default function AdminAppointments() {
     };
     for (const appointment of appointments) {
       if (ACTIVE_STATUSES.includes(appointment.status)) result.active += 1;
-      if (appointment.status === "payment_review" || appointment.status === "pending_confirmation") {
-        result.review += 1;
-      }
+      if (appointment.status === "pending_confirmation") result.pending += 1;
       if (appointment.status === "confirmed") result.confirmed += 1;
       if (appointment.appointment_date === today) result.today += 1;
       if (HISTORY_STATUSES.includes(appointment.status)) result.history += 1;
@@ -160,10 +129,8 @@ export default function AdminAppointments() {
       let matchesFilter = true;
       if (filter === "active") {
         matchesFilter = ACTIVE_STATUSES.includes(appointment.status);
-      } else if (filter === "review") {
-        matchesFilter =
-          appointment.status === "payment_review" ||
-          appointment.status === "pending_confirmation";
+      } else if (filter === "pending") {
+        matchesFilter = appointment.status === "pending_confirmation";
       } else if (filter === "confirmed") {
         matchesFilter = appointment.status === "confirmed";
       } else if (filter === "today") {
@@ -180,7 +147,6 @@ export default function AdminAppointments() {
         [
           appointment.service_name,
           appointment.city,
-          appointment.payment_reference ?? "",
           patient?.full_name ?? "",
           patient?.email ?? "",
           patient?.phone ?? ""
@@ -189,7 +155,7 @@ export default function AdminAppointments() {
       return haystack.includes(query);
     });
 
-    const ascending = ["active", "review", "confirmed", "today"].includes(filter);
+    const ascending = ["active", "pending", "confirmed", "today"].includes(filter);
     return list.sort((a, b) => {
       const left = `${a.appointment_date}T${a.start_time}`;
       const right = `${b.appointment_date}T${b.start_time}`;
@@ -199,17 +165,11 @@ export default function AdminAppointments() {
 
   const runAction = async (
     appointment: Appointment,
-    action: "confirm" | "reject_receipt" | "complete" | "cancel" | "note"
+    action: "confirm" | "complete" | "cancel" | "note"
   ) => {
     if (action === "cancel") {
       const confirmed = window.confirm(
         "¿Cancelar esta cita? El horario se liberará para otra paciente."
-      );
-      if (!confirmed) return;
-    }
-    if (action === "reject_receipt") {
-      const confirmed = window.confirm(
-        "¿Rechazar este comprobante? La paciente podrá subir uno nuevo."
       );
       if (!confirmed) return;
     }
@@ -246,8 +206,6 @@ export default function AdminAppointments() {
 
       const messages: Record<typeof action, string> = {
         confirm: "La cita quedó confirmada.",
-        reject_receipt:
-          "Comprobante rechazado. La paciente tiene 2 horas para subir uno nuevo.",
         complete: "La cita quedó marcada como atendida.",
         cancel: "La cita fue cancelada.",
         note: "Nota guardada."
@@ -257,27 +215,6 @@ export default function AdminAppointments() {
       setError("No se pudo conectar con el servidor.");
     } finally {
       setBusyId("");
-    }
-  };
-
-  const viewReceipt = async (appointment: Appointment) => {
-    setError("");
-    setReceiptBusyId(appointment.id);
-    try {
-      const response = await fetch(
-        `/api/admin/appointments/${appointment.id}/receipt`,
-        { cache: "no-store" }
-      );
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.url) {
-        setError(data.error || "No se pudo abrir el comprobante.");
-        return;
-      }
-      window.open(data.url, "_blank", "noopener,noreferrer");
-    } catch {
-      setError("No se pudo abrir el comprobante.");
-    } finally {
-      setReceiptBusyId("");
     }
   };
 
@@ -362,12 +299,7 @@ export default function AdminAppointments() {
             );
             const isBusy = busyId === appointment.id;
             const noteValue = noteDrafts[appointment.id] ?? "";
-            const canConfirm = [
-              "pending_payment",
-              "pending_confirmation",
-              "payment_review",
-              "expired"
-            ].includes(appointment.status);
+            const canConfirm = appointment.status === "pending_confirmation";
             const canCancel = !["completed", "cancelled"].includes(
               appointment.status
             );
@@ -431,51 +363,20 @@ export default function AdminAppointments() {
                     </div>
                   </div>
 
-                  <div className="admin-payment-block">
-                    <h4>Pago</h4>
+                  <div className="admin-confirm-block">
+                    <h4>Confirmación</h4>
                     {appointment.status === "pending_confirmation" ? (
                       <p className="muted-note">
-                        Sin seña en línea. Pendiente de tu confirmación.
+                        Pendiente de tu confirmación.
                       </p>
-                    ) : appointment.payment_method ? (
-                      <p>
-                        <strong>
-                          {PAYMENT_METHOD_LABELS[appointment.payment_method]}
-                        </strong>
-                        {appointment.payment_reference
-                          ? ` · Ref. ${appointment.payment_reference}`
-                          : ""}
-                      </p>
+                    ) : appointment.status === "confirmed" ? (
+                      <p className="admin-verified">Cita confirmada.</p>
                     ) : (
-                      <p className="muted-note">Sin comprobante aún.</p>
-                    )}
-
-                    {appointment.status === "pending_payment" &&
-                      appointment.expires_at && (
-                        <p className="admin-warning">
-                          Reserva válida hasta {formatExpiry(appointment.expires_at)}
-                        </p>
-                      )}
-
-                    {appointment.payment_verified_at && (
-                      <p className="admin-verified">
-                        Pago verificado el{" "}
-                        {formatVerified(appointment.payment_verified_at)}
+                      <p className="muted-note">
+                        {appointment.status === "completed"
+                          ? "Cita atendida."
+                          : "Cita cancelada."}
                       </p>
-                    )}
-
-                    {appointment.payment_receipt_path && (
-                      <button
-                        type="button"
-                        className="button button-outline button-sm"
-                        disabled={receiptBusyId === appointment.id}
-                        onClick={() => viewReceipt(appointment)}
-                      >
-                        <FileText size={15} />{" "}
-                        {receiptBusyId === appointment.id
-                          ? "Abriendo…"
-                          : "Ver comprobante"}
-                      </button>
                     )}
                   </div>
                 </div>
@@ -517,19 +418,7 @@ export default function AdminAppointments() {
                         disabled={isBusy}
                         onClick={() => runAction(appointment, "confirm")}
                       >
-                        {appointment.status === "pending_confirmation"
-                          ? "Confirmar cita"
-                          : "Confirmar pago"}
-                      </button>
-                    )}
-                    {appointment.status === "payment_review" && (
-                      <button
-                        type="button"
-                        className="button button-ghost button-sm"
-                        disabled={isBusy}
-                        onClick={() => runAction(appointment, "reject_receipt")}
-                      >
-                        Rechazar comprobante
+                        Confirmar cita
                       </button>
                     )}
                     {appointment.status === "confirmed" && (

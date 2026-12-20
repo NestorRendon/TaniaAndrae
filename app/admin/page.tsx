@@ -9,17 +9,15 @@ import {
   Clock,
   ExternalLink,
   LogOut,
-  UsersRound,
-  Wallet
+  UsersRound
 } from "lucide-react";
 import AdminAdmins from "./AdminAdmins";
 import AdminAppointments from "./AdminAppointments";
 import AdminAvailability from "./AdminAvailability";
 import AdminServices from "./AdminServices";
-import AdminSettings from "./AdminSettings";
 import type { UserRole } from "../lib/types";
 
-type Tab = "citas" | "disponibilidad" | "servicios" | "pagos" | "admins";
+type Tab = "citas" | "disponibilidad" | "servicios" | "admins";
 
 const tabs: Array<{
   id: Tab;
@@ -32,8 +30,8 @@ const tabs: Array<{
     id: "citas",
     label: "Citas",
     icon: <CalendarDays size={17} />,
-    title: "Citas y comprobantes",
-    subtitle: "Revisa pagos, confirma citas y consulta los datos de tus pacientes."
+    title: "Citas",
+    subtitle: "Confirma o cancela citas y consulta los datos de tus pacientes."
   },
   {
     id: "disponibilidad",
@@ -47,14 +45,7 @@ const tabs: Array<{
     label: "Servicios",
     icon: <CalendarDays size={17} />,
     title: "Servicios agendables",
-    subtitle: "Edita los motivos de cita, duración, valores y seña."
-  },
-  {
-    id: "pagos",
-    label: "Pagos",
-    icon: <Wallet size={17} />,
-    title: "Datos de pago",
-    subtitle: "Configura Nequi, Bancolombia y la seña por defecto."
+    subtitle: "Edita los motivos de cita, duración y valores."
   }
 ];
 
@@ -196,7 +187,6 @@ export default function AdminPage() {
           {tab === "citas" && <AdminAppointments />}
           {tab === "disponibilidad" && <AdminAvailability />}
           {tab === "servicios" && <AdminServices />}
-          {tab === "pagos" && <AdminSettings />}
           {tab === "admins" && profileRole === "superadmin" && <AdminAdmins />}
         </div>
       </main>

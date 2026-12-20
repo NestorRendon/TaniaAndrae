@@ -67,15 +67,10 @@ export async function GET(request: Request) {
         .lte("blocked_date", endDate),
       admin
         .from("appointments")
-        .select("appointment_date, start_time, end_time, status, expires_at")
+        .select("appointment_date, start_time, end_time, status")
         .gte("appointment_date", now.date)
         .lte("appointment_date", endDate)
-        .in("status", [
-          "pending_payment",
-          "pending_confirmation",
-          "payment_review",
-          "confirmed"
-        ])
+        .in("status", ["pending_confirmation", "confirmed"])
     ]);
 
     if (rulesResult.error) throw rulesResult.error;

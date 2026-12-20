@@ -5,7 +5,6 @@ import {
   readJson,
   routeError
 } from "../../lib/api";
-import { expireStaleAppointments } from "../../lib/appointments";
 import { getAuthContext } from "../../lib/auth";
 import { createAdminClient } from "../../lib/supabase/admin";
 
@@ -14,13 +13,12 @@ export async function GET() {
     const context = await getAuthContext();
     if (!context) return jsonError("Inicia sesión para ver tus citas.", 401);
 
-    await expireStaleAppointments(context.user.id);
     const admin = createAdminClient();
 
     const { data, error } = await admin
       .from("appointments")
       .select(
-        "id, service_id, service_name, service_duration, city, appointment_date, start_time, end_time, status, payment_method, payment_reference, payment_receipt_path, payment_verified_at, expires_at, patient_notes, admin_notes, created_at"
+        "id, service_id, service_name, service_duration, city, appointment_date, start_time, end_time, status, patient_notes, admin_notes, created_at"
       )
       .eq("patient_id", context.user.id)
       .order("appointment_date", { ascending: false })
@@ -48,7 +46,7 @@ export async function POST(request: Request) {
   try {
     const context = await getAuthContext();
     if (!context) {
-      return jsonError("Inicia sesión o crea tu cuenta para confirmar la cita.", 401);
+      return jsonError("Inicia sesión o crea tu cuenta para reservar tu cita.", 401);
     }
 
     const body = await readJson<CreateAppointmentBody>(request);

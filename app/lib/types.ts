@@ -5,15 +5,10 @@ export function isAdminRole(role: string | null | undefined): boolean {
 }
 
 export type AppointmentStatus =
-  | "pending_payment"
   | "pending_confirmation"
-  | "payment_review"
   | "confirmed"
   | "completed"
-  | "cancelled"
-  | "expired";
-
-export type PaymentMethod = "bancolombia" | "nequi";
+  | "cancelled";
 
 export type Profile = {
   id: string;
@@ -31,7 +26,6 @@ export type Service = {
   description: string | null;
   duration_minutes: number;
   price_cop: number | null;
-  deposit_cop: number | null;
   active: boolean;
   sort_order: number;
 };
@@ -53,18 +47,6 @@ export type BlockedDate = {
   reason: string | null;
 };
 
-export type ClinicSettings = {
-  id: number;
-  nequi_number: string;
-  nequi_holder: string;
-  bancolombia_account_type: string;
-  bancolombia_account_number: string;
-  bancolombia_holder: string;
-  bancolombia_key: string;
-  default_deposit_cop: number;
-  payment_instructions: string;
-};
-
 export type Appointment = {
   id: string;
   patient_id: string;
@@ -78,11 +60,6 @@ export type Appointment = {
   status: AppointmentStatus;
   patient_notes: string | null;
   admin_notes: string | null;
-  payment_method: PaymentMethod | null;
-  payment_reference: string | null;
-  payment_receipt_path: string | null;
-  payment_verified_at: string | null;
-  expires_at: string | null;
   created_at: string;
   updated_at: string;
   profiles?: {
@@ -97,16 +74,8 @@ export type Appointment = {
 };
 
 export const STATUS_LABELS: Record<AppointmentStatus, string> = {
-  pending_payment: "Pendiente de pago",
-  pending_confirmation: "Pendiente de confirmar",
-  payment_review: "Comprobante en revisión",
+  pending_confirmation: "Pendiente de confirmación",
   confirmed: "Confirmada",
   completed: "Atendida",
-  cancelled: "Cancelada",
-  expired: "Reserva vencida"
-};
-
-export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  bancolombia: "Transferencia Bancolombia",
-  nequi: "Nequi"
+  cancelled: "Cancelada"
 };

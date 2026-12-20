@@ -1,11 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  cleanText,
-  jsonError,
-  readJson,
-  routeError
-} from "../../../lib/api";
-import { expireStaleAppointments } from "../../../lib/appointments";
+import { cleanText, jsonError, readJson, routeError } from "../../../lib/api";
 import { getAuthContext } from "../../../lib/auth";
 import { createAdminClient } from "../../../lib/supabase/admin";
 
@@ -20,12 +14,11 @@ export async function GET(_request: Request, { params }: RouteContext) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return jsonError("Cita inválida.", 404);
 
     const admin = createAdminClient();
-    await expireStaleAppointments(context.user.id);
 
     const { data: appointment, error } = await admin
       .from("appointments")
       .select(
-        "id, patient_id, service_id, service_name, service_duration, city, appointment_date, start_time, end_time, status, patient_notes, admin_notes, payment_method, payment_reference, payment_receipt_path, payment_verified_at, expires_at, created_at"
+        "id, patient_id, service_id, service_name, service_duration, city, appointment_date, start_time, end_time, status, patient_notes, admin_notes, created_at"
       )
       .eq("id", id)
       .maybeSingle();
@@ -36,40 +29,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
       return jsonError("No tienes permiso para ver esta cita.", 403);
     }
 
-    const [serviceResult, settingsResult] = await Promise.all([
-      admin
-        .from("services")
-        .select("price_cop, deposit_cop, description")
-        .eq("id", appointment.service_id)
-        .maybeSingle(),
-      admin
-        .from("clinic_settings")
-        .select(
-          "nequi_number, nequi_holder, bancolombia_account_type, bancolombia_account_number, bancolombia_holder, bancolombia_key, default_deposit_cop, payment_instructions"
-        )
-        .eq("id", 1)
-        .maybeSingle()
-    ]);
-
-    if (serviceResult.error) throw serviceResult.error;
-    if (settingsResult.error) throw settingsResult.error;
-
-    const settings = settingsResult.data;
-    const service = serviceResult.data;
-    const defaultDeposit = settings?.default_deposit_cop ?? 0;
-    const depositCop =
-      service?.deposit_cop === null || service?.deposit_cop === undefined
-        ? defaultDeposit
-        : service.deposit_cop;
-
-    return NextResponse.json({
-      appointment,
-      payment: {
-        deposit_cop: depositCop,
-        price_cop: service?.price_cop ?? null
-      },
-      settings: settings ?? null
-    });
+    return NextResponse.json({ appointment });
   } catch (error) {
     return routeError(error, "No se pudo cargar la cita.");
   }
@@ -109,17 +69,13 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       );
     }
 
-    if (
-      appointment.status !== "pending_payment" &&
-      appointment.status !== "pending_confirmation" &&
-      appointment.status !== "payment_review"
-    ) {
+    if (appointment.status !== "pending_confirmation") {
       return jsonError("Esta cita ya no se puede cancelar desde la web.", 409);
     }
 
     const { error: updateError } = await admin
       .from("appointments")
-      .update({ status: "cancelled", expires_at: null })
+      .update({ status: "cancelled" })
       .eq("id", id);
 
     if (updateError) throw updateError;

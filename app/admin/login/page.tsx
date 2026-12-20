@@ -86,7 +86,7 @@ export default function AdminLoginPage() {
           <h1>Acceso privado</h1>
           <p>
             Ingresa con tu cuenta de administración para ver citas,
-            comprobantes y disponibilidad.
+            disponibilidad y servicios.
           </p>
         </div>
 

@@ -112,15 +112,15 @@ const visitSteps = [
   },
   {
     title: "Crea tu cuenta",
-    text: "Regístrate con tu nombre, WhatsApp y correo. El horario queda reservado durante 2 horas."
+    text: "Regístrate con tu nombre, WhatsApp y correo. Tu horario queda reservado mientras se confirma la cita."
   },
   {
-    title: "Paga y sube tu comprobante",
-    text: "Paga la seña por Nequi o transferencia Bancolombia y sube el comprobante desde tu cita."
+    title: "Espera la confirmación",
+    text: "La Dra. Tania revisa tu reserva y te confirma la cita por WhatsApp."
   },
   {
-    title: "Recibe la confirmación",
-    text: "La Dra. Tania verifica el pago y confirma tu cita. Te comparte la dirección y las indicaciones previas."
+    title: "Recibe las indicaciones",
+    text: "Al confirmar, te comparte la dirección exacta y las indicaciones previas para tu valoración."
   }
 ];
 
@@ -148,19 +148,19 @@ const faqs = [
   {
     question: "¿Cómo agendo mi cita?",
     answer:
-      "Desde el botón «Agendar cita» de esta página: elige el servicio, la ciudad, la fecha y la hora, crea tu cuenta y sube tu comprobante de pago. También puedes escribir por WhatsApp al " +
+      "Desde el botón «Agendar cita» de esta página: elige el servicio, la ciudad, la fecha y la hora, y crea tu cuenta. Tu cita queda pendiente hasta que la Dra. Tania la confirme. También puedes escribir por WhatsApp al " +
       WHATSAPP_DISPLAY +
       "."
   },
   {
-    question: "¿Cómo pago mi cita?",
+    question: "¿Cómo se confirma mi cita?",
     answer:
-      "Al reservar, el horario se guarda durante 2 horas. Puedes pagar la seña por Nequi o transferencia Bancolombia y subir el comprobante desde tu cita. La cita queda confirmada cuando la Dra. Tania verifica el pago."
+      "Al reservar, tu cita queda pendiente de confirmación. La Dra. Tania revisa la solicitud y te confirma por WhatsApp con la dirección y las indicaciones previas. No necesitas subir comprobantes de pago en la web."
   },
   {
     question: "¿Puedo cancelar o cambiar mi cita?",
     answer:
-      "Puedes cancelar desde «Mi cuenta» mientras la cita esté pendiente de pago o de revisión. Si ya está confirmada, escríbele a la Dra. Tania por WhatsApp para revisar un cambio según disponibilidad."
+      "Puedes cancelar desde «Mi cuenta» mientras la cita esté pendiente de confirmación. Si ya está confirmada, escríbele a la Dra. Tania por WhatsApp para revisar un cambio según disponibilidad."
   },
   {
     question: "¿Quién realiza los procedimientos?",
@@ -209,7 +209,7 @@ export default function Home() {
             </div>
             <p className="hero-booking-note">
               <CalendarDays size={15} aria-hidden="true" />
-              Agenda en línea · Seña por Nequi o transferencia Bancolombia
+              Agenda en línea · Reserva y confirmación por WhatsApp
             </p>
             <ul className="hero-trust">
               <li>
@@ -538,8 +538,8 @@ export default function Home() {
             <p className="section-copy">
               La atención se realiza bajo cita previa, de acuerdo con la
               disponibilidad y programación de jornadas en cada ciudad. Puedes
-              reservar en línea y pagar tu seña por Nequi o transferencia
-              Bancolombia; también puedes escribirme por WhatsApp.
+              reservar en línea y esperar la confirmación de la Dra. Tania;
+              también puedes escribirme por WhatsApp.
             </p>
             <div className="before-cta-row">
               <Link className="button button-primary" href="/agendar">
