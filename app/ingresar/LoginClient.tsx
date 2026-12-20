@@ -10,6 +10,7 @@ import {
   LockKeyhole,
   ShieldCheck
 } from "lucide-react";
+import { isAdminRole } from "../lib/types";
 
 type AuthMode = "login" | "signup";
 
@@ -34,7 +35,7 @@ export default function LoginClient({ next }: { next: string }) {
       })
       .then((data) => {
         if (!active || !data?.user) return;
-        if (data.profile?.role === "admin") router.replace("/admin");
+        if (isAdminRole(data.profile?.role)) router.replace("/admin");
         else router.replace(next);
       })
       .catch(() => undefined)
@@ -106,7 +107,7 @@ export default function LoginClient({ next }: { next: string }) {
 
       window.dispatchEvent(new Event("auth-changed"));
 
-      if (mode === "login" && data.role === "admin") {
+      if (mode === "login" && isAdminRole(data.role)) {
         router.replace("/admin");
       } else {
         router.replace(next);

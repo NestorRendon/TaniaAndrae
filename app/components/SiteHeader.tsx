@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, Menu, UserRound, X } from "lucide-react";
+import { isAdminRole } from "../lib/types";
 
 const links = [
   { hash: "#sobre-mi", label: "Sobre mí" },
@@ -31,7 +32,7 @@ export default function SiteHeader() {
         return;
       }
       const data = await response.json();
-      if (data.profile?.role === "admin") setAuthState("admin");
+      if (isAdminRole(data.profile?.role)) setAuthState("admin");
       else if (data.user) setAuthState("patient");
       else setAuthState("guest");
     } catch {

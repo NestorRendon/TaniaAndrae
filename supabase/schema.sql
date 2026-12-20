@@ -20,7 +20,7 @@ exception when duplicate_object then null;
 end $$;
 
 -- -------------------------------------------------------------
--- Perfiles (pacientes y administradora)
+-- Perfiles (pacientes, administradora y superadmin)
 -- -------------------------------------------------------------
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -31,6 +31,11 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Agrega el rol superadmin también a proyectos creados con versiones anteriores.
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check
+  check (role in ('patient', 'admin', 'superadmin'));
 
 -- -------------------------------------------------------------
 -- Servicios / motivos de cita que se pueden agendar
@@ -462,3 +467,5 @@ end $$;
 
 -- Para dar permisos de administradora a Tania (después de que cree su cuenta):
 -- update public.profiles set role = 'admin' where email = 'doctorataniaandrade@gmail.com';
+-- Para dar acceso de superadmin (solo el dueño del proyecto):
+-- update public.profiles set role = 'superadmin' where email = 'tu-correo@email.com';

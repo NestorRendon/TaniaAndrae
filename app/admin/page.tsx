@@ -9,14 +9,17 @@ import {
   Clock,
   ExternalLink,
   LogOut,
+  UsersRound,
   Wallet
 } from "lucide-react";
+import AdminAdmins from "./AdminAdmins";
 import AdminAppointments from "./AdminAppointments";
 import AdminAvailability from "./AdminAvailability";
 import AdminServices from "./AdminServices";
 import AdminSettings from "./AdminSettings";
+import type { UserRole } from "../lib/types";
 
-type Tab = "citas" | "disponibilidad" | "servicios" | "pagos";
+type Tab = "citas" | "disponibilidad" | "servicios" | "pagos" | "admins";
 
 const tabs: Array<{
   id: Tab;
@@ -55,10 +58,19 @@ const tabs: Array<{
   }
 ];
 
+const superadminTab: (typeof tabs)[number] = {
+  id: "admins",
+  label: "Administradores",
+  icon: <UsersRound size={17} />,
+  title: "Cuentas de administración",
+  subtitle: "Gestiona quién puede entrar al panel además de ti."
+};
+
 export default function AdminPage() {
   const router = useRouter();
   const [auth, setAuth] = useState<"loading" | "ok" | "denied">("loading");
   const [profileName, setProfileName] = useState("");
+  const [profileRole, setProfileRole] = useState<UserRole>("admin");
   const [tab, setTab] = useState<Tab>("citas");
 
   useEffect(() => {
@@ -73,6 +85,9 @@ export default function AdminPage() {
         }
         const data = await response.json();
         setProfileName(data.profile?.full_name || data.profile?.email || "Dra. Tania");
+        setProfileRole(
+          data.profile?.role === "superadmin" ? "superadmin" : "admin"
+        );
         setAuth("ok");
       })
       .catch(() => {
@@ -102,7 +117,9 @@ export default function AdminPage() {
     );
   }
 
-  const activeTab = tabs.find((item) => item.id === tab) ?? tabs[0];
+  const visibleTabs =
+    profileRole === "superadmin" ? [...tabs, superadminTab] : tabs;
+  const activeTab = visibleTabs.find((item) => item.id === tab) ?? visibleTabs[0];
 
   return (
     <div className="admin-shell">
@@ -122,7 +139,7 @@ export default function AdminPage() {
         </Link>
 
         <nav className="admin-nav" aria-label="Panel de administración">
-          {tabs.map((item) => (
+          {visibleTabs.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -137,7 +154,9 @@ export default function AdminPage() {
 
         <div className="admin-sidebar-footer">
           <span className="admin-user">
-            <small>Sesión iniciada</small>
+            <small>
+              {profileRole === "superadmin" ? "Superadmin" : "Sesión iniciada"}
+            </small>
             <strong>{profileName}</strong>
           </span>
           <Link className="admin-side-link" href="/" target="_blank">
@@ -158,7 +177,7 @@ export default function AdminPage() {
         </header>
 
         <div className="admin-mobile-nav" role="tablist" aria-label="Secciones">
-          {tabs.map((item) => (
+          {visibleTabs.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -178,6 +197,7 @@ export default function AdminPage() {
           {tab === "disponibilidad" && <AdminAvailability />}
           {tab === "servicios" && <AdminServices />}
           {tab === "pagos" && <AdminSettings />}
+          {tab === "admins" && profileRole === "superadmin" && <AdminAdmins />}
         </div>
       </main>
     </div>

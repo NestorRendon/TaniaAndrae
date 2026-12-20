@@ -1,4 +1,8 @@
-export type UserRole = "patient" | "admin";
+export type UserRole = "patient" | "admin" | "superadmin";
+
+export function isAdminRole(role: string | null | undefined): boolean {
+  return role === "admin" || role === "superadmin";
+}
 
 export type AppointmentStatus =
   | "pending_payment"

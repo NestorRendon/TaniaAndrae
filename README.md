@@ -45,12 +45,13 @@ Estados de una cita:
 
 ### Panel de administración
 
-- **`/admin/login`** — acceso privado para la administradora.
+- **`/admin/login`** — acceso privado para la administradora o el superadmin.
 - **`/admin`** — panel con cuatro secciones:
   - **Citas**: filtros (activas, por revisar, confirmadas, hoy, historial, todas), búsqueda, datos de la paciente, enlace de WhatsApp/teléfono/correo, visualización del comprobante, confirmar pago, rechazar comprobante (da 2 horas nuevas a la paciente), marcar como atendida, cancelar y notas internas.
   - **Disponibilidad**: horarios semanales recurrentes por ciudad (día, rango de horas, intervalo entre turnos) y fechas bloqueadas por ciudad o para todas.
   - **Servicios**: crear y editar motivos de cita agendables (nombre, categoría, descripción, duración, precio, seña, orden, activo). Una seña de 0 hace que la cita no pida pago en línea y quede pendiente de confirmación.
   - **Pagos**: número y titular de Nequi, tipo/número/titular/llave de cuenta Bancolombia, seña por defecto e indicaciones adicionales.
+  - **Administradores** (solo `superadmin`): lista de cuentas, búsqueda, filtros y botones para dar o quitar acceso admin.
 
 ## Arquitectura
 
@@ -114,21 +115,35 @@ npx supabase db query --file supabase/schema.sql
 
 `npx supabase start` imprime las URLs y llaves locales (`API URL`, `anon key`, `service_role key`); cópialas en `.env.local`. La configuración local está en `supabase/config.jsonc`.
 
-## Dar acceso de administración a la Dra. Tania (y a otras personas)
+## Dar acceso de administración a la Dra. Tania y superadmin para ti
 
-El panel admite **varias cuentas administradoras**: cualquiera con `profiles.role = 'admin'` puede entrar a `/admin`. Para cada persona:
+El panel admite **varias cuentas administradoras** y un rol **superadmin** exclusivo para el dueño del proyecto:
+
+| Rol | Acceso |
+| --- | --- |
+| `patient` | Solo su cuenta de paciente (`/cuenta`). |
+| `admin` | Panel `/admin`: citas, comprobantes, disponibilidad, servicios y pagos. |
+| `superadmin` | Todo lo de `admin` + pestaña **Administradores** para dar o quitar acceso admin. |
+
+Pasos para cada persona:
 
 1. Crea su cuenta en **`/ingresar` → Crear cuenta** usando su correo real.
-2. En Supabase → **SQL Editor**, ejecuta:
+2. En Supabase → **SQL Editor**, ejecuta el `update` que corresponda:
 
    ```sql
+   -- Dra. Tania y otras administradoras
    update public.profiles
       set role = 'admin'
     where email = 'doctorataniaandrade@gmail.com';
+
+   -- Superadmin (solo el dueño del proyecto)
+   update public.profiles
+      set role = 'superadmin'
+    where email = 'tu-correo@email.com';
    ```
 
-   Cambia el correo si es otra persona. Para varias, usa `where email in (...)`.
-3. Entra a **`/admin/login`** (o inicia sesión en `/ingresar`; el sistema redirige al panel).
+   Cambia el correo si es otra persona. Para varias admin usa `where email in (...)`.
+3. Entra a **`/admin/login`** (o inicia sesión en `/ingresar`; el sistema redirige al panel). El superadmin verá además la pestaña **Administradores**, desde la que puede promover o retirar cuentas admin sin volver a SQL. El rol `superadmin` solo se asigna o cambia en Supabase.
 
 ## Antes de compartir la agenda
 
@@ -197,6 +212,7 @@ El repositorio ya está en GitHub (`NestorRendon/TaniaAndrae`). Para desplegar:
 - `app/admin/AdminAvailability.tsx` — horarios semanales y bloqueos.
 - `app/admin/AdminServices.tsx` — motivos de cita agendables.
 - `app/admin/AdminSettings.tsx` — datos de pago y seña.
+- `app/admin/AdminAdmins.tsx` — gestión de cuentas admin (solo superadmin).
 - `app/api/admin/*` — endpoints protegidos por rol `admin`.
 
 ### Librerías y base de datos

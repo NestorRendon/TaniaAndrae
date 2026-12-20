@@ -7,6 +7,7 @@ import {
   routeError
 } from "../../../lib/api";
 import { ensureProfile } from "../../../lib/auth";
+import { isAdminRole } from "../../../lib/types";
 import { createSupabaseServerClient } from "../../../lib/supabase/server";
 
 type LoginBody = {
@@ -40,10 +41,10 @@ export async function POST(request: Request) {
 
     const profile = await ensureProfile(data.user);
 
-    if (requireAdmin && profile?.role !== "admin") {
+    if (requireAdmin && !isAdminRole(profile?.role)) {
       await supabase.auth.signOut();
       return jsonError(
-        "Esta cuenta no tiene permisos de administradora.",
+        "Esta cuenta no tiene permisos de administración.",
         403
       );
     }

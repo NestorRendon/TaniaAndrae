@@ -2,6 +2,7 @@ import type { User } from "@supabase/supabase-js";
 import { createAdminClient } from "./supabase/admin";
 import { createSupabaseServerClient } from "./supabase/server";
 import type { Profile } from "./types";
+import { isAdminRole } from "./types";
 
 export type AuthContext = {
   user: User;
@@ -67,6 +68,12 @@ export async function getAuthContext(): Promise<AuthContext | null> {
 
 export async function getAdminContext(): Promise<AuthContext | null> {
   const context = await getAuthContext();
-  if (!context || context.profile.role !== "admin") return null;
+  if (!context || !isAdminRole(context.profile.role)) return null;
+  return context;
+}
+
+export async function getSuperadminContext(): Promise<AuthContext | null> {
+  const context = await getAuthContext();
+  if (!context || context.profile.role !== "superadmin") return null;
   return context;
 }
