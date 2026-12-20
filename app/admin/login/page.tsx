@@ -85,8 +85,8 @@ export default function AdminLoginPage() {
           </span>
           <h1>Acceso privado</h1>
           <p>
-            Ingresa con tu cuenta de administradora para ver citas, comprobantes
-            y disponibilidad.
+            Ingresa con tu cuenta de administración para ver citas,
+            comprobantes y disponibilidad.
           </p>
         </div>
 
@@ -102,7 +102,7 @@ export default function AdminLoginPage() {
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="doctorataniaandrade@gmail.com"
+                placeholder="tu-correo@email.com"
                 autoComplete="email"
                 required
               />

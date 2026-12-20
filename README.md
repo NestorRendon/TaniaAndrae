@@ -114,9 +114,11 @@ npx supabase db query --file supabase/schema.sql
 
 `npx supabase start` imprime las URLs y llaves locales (`API URL`, `anon key`, `service_role key`); cópialas en `.env.local`. La configuración local está en `supabase/config.jsonc`.
 
-## Dar acceso de administradora a la Dra. Tania
+## Dar acceso de administración a la Dra. Tania (y a otras personas)
 
-1. Tania crea su cuenta en **`/ingresar` → Crear cuenta** usando el correo `doctorataniaandrade@gmail.com` (o el correo que ella prefiera).
+El panel admite **varias cuentas administradoras**: cualquiera con `profiles.role = 'admin'` puede entrar a `/admin`. Para cada persona:
+
+1. Crea su cuenta en **`/ingresar` → Crear cuenta** usando su correo real.
 2. En Supabase → **SQL Editor**, ejecuta:
 
    ```sql
@@ -125,8 +127,8 @@ npx supabase db query --file supabase/schema.sql
     where email = 'doctorataniaandrade@gmail.com';
    ```
 
-   Si Tania usa otro correo, cambia el valor del `where`.
-3. Tania inicia sesión en **`/admin/login`** (o en `/ingresar`; el sistema la redirige al panel). Desde ese momento verá el acceso al panel de administración.
+   Cambia el correo si es otra persona. Para varias, usa `where email in (...)`.
+3. Entra a **`/admin/login`** (o inicia sesión en `/ingresar`; el sistema redirige al panel).
 
 ## Antes de compartir la agenda
 
