@@ -63,6 +63,25 @@ export async function POST(request: Request) {
         code,
         error?.message
       );
+
+      if (
+        message.includes("invalid path specified") ||
+        message.includes("invalid url") ||
+        message.includes("failed to parse url")
+      ) {
+        return jsonError(
+          "La URL de Supabase no es válida. Debe ser https://tu-proyecto.supabase.co sin /rest/v1/.",
+          502
+        );
+      }
+
+      if (message.includes("invalid api key") || message.includes("invalid jwt")) {
+        return jsonError(
+          "La publishable key de Supabase no es válida. Revisa NEXT_PUBLIC_SUPABASE_ANON_KEY en Vercel.",
+          502
+        );
+      }
+
       return jsonError(
         "No se pudo conectar con el servicio de autenticación. Revisa la configuración de Supabase.",
         502
