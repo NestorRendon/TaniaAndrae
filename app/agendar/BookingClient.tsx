@@ -7,6 +7,7 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
+  ClipboardList,
   Clock,
   LockKeyhole,
   MapPin,
@@ -14,6 +15,7 @@ import {
   ShieldCheck,
   UserRound
 } from "lucide-react";
+import { medicalHistoryToInput } from "../lib/medical";
 import {
   formatDateLong,
   formatTime
@@ -23,7 +25,12 @@ import {
   WHATSAPP_URL,
   buildWhatsAppUrl
 } from "../lib/links";
-import type { Profile, Service } from "../lib/types";
+import {
+  PREGNANCY_OPTIONS,
+  type MedicalHistoryInput,
+  type Profile,
+  type Service
+} from "../lib/types";
 
 type PublicService = Service;
 
@@ -41,6 +48,20 @@ type SessionData = {
 };
 
 type AuthMode = "signup" | "login";
+
+const EMPTY_MEDICAL_FORM: MedicalHistoryInput = {
+  birthDate: "",
+  allergies: "",
+  conditions: "",
+  medications: "",
+  surgeries: "",
+  aestheticHistory: "",
+  pregnancyStatus: "",
+  habits: "",
+  emergencyContactName: "",
+  emergencyContactPhone: "",
+  additionalNotes: ""
+};
 
 function dateCardParts(dateStr: string) {
   const date = new Date(`${dateStr}T12:00:00Z`);
@@ -107,6 +128,10 @@ export default function BookingClient({
   const [authInfo, setAuthInfo] = useState("");
 
   const [notes, setNotes] = useState("");
+  const [medicalOpen, setMedicalOpen] = useState(false);
+  const [medicalHasExisting, setMedicalHasExisting] = useState(false);
+  const [medical, setMedical] =
+    useState<MedicalHistoryInput>(EMPTY_MEDICAL_FORM);
   const [consent, setConsent] = useState(false);
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingError, setBookingError] = useState("");
@@ -158,6 +183,36 @@ export default function BookingClient({
       active = false;
     };
   }, [refreshSession]);
+
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setMedical(EMPTY_MEDICAL_FORM);
+      setMedicalHasExisting(false);
+      setMedicalOpen(false);
+      return;
+    }
+
+    let active = true;
+    fetch("/api/medical-history", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return response.json();
+      })
+      .then((data) => {
+        if (!active || !data?.medicalHistory) return;
+        setMedical(medicalHistoryToInput(data.medicalHistory));
+        setMedicalHasExisting(true);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, [session?.user?.id]);
+
+  const updateMedical = (field: keyof MedicalHistoryInput, value: string) => {
+    setMedical((current) => ({ ...current, [field]: value }));
+  };
 
   useEffect(() => {
     if (!selectedServiceId || !city) {
@@ -322,7 +377,8 @@ export default function BookingClient({
           start: selectedSlot.time,
           notes: notes.trim(),
           fullName: fullName.trim(),
-          phone: phone.trim()
+          phone: phone.trim(),
+          ...(medicalOpen ? { medicalHistory: medical } : {})
         })
       });
       const data = await response.json();
@@ -358,6 +414,10 @@ export default function BookingClient({
     setSession(null);
     setAuthPassword("");
     setAuthMode("login");
+    setNotes("");
+    setMedical(EMPTY_MEDICAL_FORM);
+    setMedicalHasExisting(false);
+    setMedicalOpen(false);
     window.dispatchEvent(new Event("auth-changed"));
   };
 
@@ -858,6 +918,197 @@ export default function BookingClient({
                       placeholder="Cuéntale a la Dra. Tania tus objetivos, antecedentes relevantes o tratamientos previos."
                     />
                   </label>
+
+                  <div className="medical-box">
+                    <label className="medical-toggle">
+                      <input
+                        type="checkbox"
+                        checked={medicalOpen}
+                        onChange={(event) => setMedicalOpen(event.target.checked)}
+                      />
+                      <span>
+                        <strong>
+                          <ClipboardList size={16} aria-hidden="true" /> Historia
+                          médica básica <em>Opcional</em>
+                        </strong>
+                        <small>
+                          {medicalHasExisting
+                            ? "Ya tienes una historia registrada. Marca esta casilla si quieres actualizarla."
+                            : "Complétala si lo deseas. Si la dejas en blanco, la Dra. Tania podrá ayudarte a llenarla en tu consulta."}
+                        </small>
+                      </span>
+                    </label>
+
+                    {medicalOpen && (
+                      <div className="medical-fields">
+                        <div className="form-grid two">
+                          <label className="field">
+                            <span>Fecha de nacimiento</span>
+                            <input
+                              type="date"
+                              value={medical.birthDate ?? ""}
+                              onChange={(event) =>
+                                updateMedical("birthDate", event.target.value)
+                              }
+                              max={new Date().toISOString().slice(0, 10)}
+                            />
+                          </label>
+                          <label className="field">
+                            <span>Embarazo o lactancia</span>
+                            <select
+                              value={medical.pregnancyStatus ?? ""}
+                              onChange={(event) =>
+                                updateMedical(
+                                  "pregnancyStatus",
+                                  event.target.value
+                                )
+                              }
+                            >
+                              <option value="">Selecciona una opción</option>
+                              {PREGNANCY_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        </div>
+
+                        <label className="field">
+                          <span>Alergias</span>
+                          <textarea
+                            value={medical.allergies ?? ""}
+                            onChange={(event) =>
+                              updateMedical("allergies", event.target.value)
+                            }
+                            rows={2}
+                            maxLength={500}
+                            placeholder="Medicamentos, anestesias, látex, alimentos u otras alergias."
+                          />
+                        </label>
+
+                        <div className="form-grid two">
+                          <label className="field">
+                            <span>Enfermedades o condiciones médicas</span>
+                            <textarea
+                              value={medical.conditions ?? ""}
+                              onChange={(event) =>
+                                updateMedical("conditions", event.target.value)
+                              }
+                              rows={2}
+                              maxLength={800}
+                              placeholder="Ej. diabetes, hipertensión, tiroides, psoriasis, lupus…"
+                            />
+                          </label>
+                          <label className="field">
+                            <span>Medicamentos actuales</span>
+                            <textarea
+                              value={medical.medications ?? ""}
+                              onChange={(event) =>
+                                updateMedical("medications", event.target.value)
+                              }
+                              rows={2}
+                              maxLength={500}
+                              placeholder="Nombre y dosis, si los tomas de forma frecuente."
+                            />
+                          </label>
+                        </div>
+
+                        <div className="form-grid two">
+                          <label className="field">
+                            <span>Cirugías o procedimientos previos</span>
+                            <textarea
+                              value={medical.surgeries ?? ""}
+                              onChange={(event) =>
+                                updateMedical("surgeries", event.target.value)
+                              }
+                              rows={2}
+                              maxLength={500}
+                              placeholder="Cirugías, hospitalizaciones o procedimientos relevantes."
+                            />
+                          </label>
+                          <label className="field">
+                            <span>Tratamientos estéticos previos</span>
+                            <textarea
+                              value={medical.aestheticHistory ?? ""}
+                              onChange={(event) =>
+                                updateMedical(
+                                  "aestheticHistory",
+                                  event.target.value
+                                )
+                              }
+                              rows={2}
+                              maxLength={800}
+                              placeholder="Rellenos, toxina botulínica, láser, bioestimuladores, etc."
+                            />
+                          </label>
+                        </div>
+
+                        <div className="form-grid two">
+                          <label className="field">
+                            <span>Hábitos</span>
+                            <input
+                              type="text"
+                              value={medical.habits ?? ""}
+                              onChange={(event) =>
+                                updateMedical("habits", event.target.value)
+                              }
+                              maxLength={500}
+                              placeholder="Tabaco, alcohol, actividad física…"
+                            />
+                          </label>
+                          <label className="field">
+                            <span>Contacto de emergencia</span>
+                            <input
+                              type="text"
+                              value={medical.emergencyContactName ?? ""}
+                              onChange={(event) =>
+                                updateMedical(
+                                  "emergencyContactName",
+                                  event.target.value
+                                )
+                              }
+                              maxLength={120}
+                              placeholder="Nombre completo"
+                            />
+                          </label>
+                        </div>
+
+                        <div className="form-grid two">
+                          <label className="field">
+                            <span>Teléfono de emergencia</span>
+                            <input
+                              type="tel"
+                              value={medical.emergencyContactPhone ?? ""}
+                              onChange={(event) =>
+                                updateMedical(
+                                  "emergencyContactPhone",
+                                  event.target.value
+                                )
+                              }
+                              maxLength={30}
+                              placeholder="Ej. 310 000 0000"
+                            />
+                          </label>
+                          <label className="field">
+                            <span>Observaciones adicionales</span>
+                            <input
+                              type="text"
+                              value={medical.additionalNotes ?? ""}
+                              onChange={(event) =>
+                                updateMedical(
+                                  "additionalNotes",
+                                  event.target.value
+                                )
+                              }
+                              maxLength={1000}
+                              placeholder="Cualquier otro dato que consideres importante."
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    )}
+                  </div>
 
                   <label className="checkbox-field">
                     <input

@@ -6,6 +6,7 @@ import {
   routeError
 } from "../../lib/api";
 import { getAuthContext } from "../../lib/auth";
+import { parseMedicalHistoryInput } from "../../lib/medical";
 import { createAdminClient } from "../../lib/supabase/admin";
 
 export async function GET() {
@@ -40,6 +41,7 @@ type CreateAppointmentBody = {
   notes?: string;
   fullName?: string;
   phone?: string;
+  medicalHistory?: unknown;
 };
 
 export async function POST(request: Request) {
@@ -74,6 +76,12 @@ export async function POST(request: Request) {
     if (phone.replace(/\D/g, "").length < 7) {
       return jsonError("Escribe un número de WhatsApp válido.");
     }
+
+    const medicalHistory =
+      body.medicalHistory === undefined
+        ? null
+        : parseMedicalHistoryInput(body.medicalHistory);
+    if (medicalHistory?.error) return jsonError(medicalHistory.error);
 
     const admin = createAdminClient();
 
@@ -115,7 +123,26 @@ export async function POST(request: Request) {
 
     const appointment = Array.isArray(data) ? data[0] : data;
 
-    return NextResponse.json({ appointment }, { status: 201 });
+    let medicalHistorySaved = false;
+    if (medicalHistory?.hasAny) {
+      const { error: historyError } = await admin
+        .from("medical_histories")
+        .upsert(
+          { patient_id: context.user.id, ...medicalHistory.fields },
+          { onConflict: "patient_id" }
+        );
+
+      if (historyError) {
+        console.error("No se pudo guardar la historia médica:", historyError.message);
+      } else {
+        medicalHistorySaved = true;
+      }
+    }
+
+    return NextResponse.json(
+      { appointment, medicalHistorySaved },
+      { status: 201 }
+    );
   } catch (error) {
     return routeError(error, "No se pudo crear la cita.");
   }

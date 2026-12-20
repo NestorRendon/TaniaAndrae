@@ -26,7 +26,7 @@ Sitio web de **Dra. Tania Andrade – Medicina Estética, Nutrición y Antienvej
 
 ### Agenda y pacientes
 
-- **`/agendar`** — flujo en 3 pasos: servicio y ciudad → fecha y hora disponibles → cuenta de paciente y datos de la cita. Al reservar se crea la cita como pendiente de confirmación y se redirige a «Mi cuenta».
+- **`/agendar`** — flujo en 3 pasos: servicio y ciudad → fecha y hora disponibles → cuenta de paciente y datos de la cita. Al reservar se crea la cita como pendiente de confirmación y se redirige a «Mi cuenta». La paciente puede completar de forma opcional su **historia médica básica** antes de reservar.
 - **`/ingresar`** — inicio de sesión y creación de cuenta para pacientes.
 - **`/cuenta`** — próximas citas, historial, enlace para agregar a Google Calendar, cancelación de citas pendientes de confirmación y cierre de sesión.
 
@@ -42,8 +42,9 @@ Estados de una cita:
 ### Panel de administración
 
 - **`/admin/login`** — acceso privado para la administradora o el superadmin.
-- **`/admin`** — panel con cuatro secciones:
+- **`/admin`** — panel con cinco secciones:
   - **Citas**: filtros (activas, por confirmar, confirmadas, hoy, historial, todas), búsqueda, datos de la paciente, enlace de WhatsApp/teléfono/correo, confirmar cita, marcar como atendida, cancelar y notas internas.
+  - **Historias médicas**: consulta la historia clínica básica de cada paciente (fecha de nacimiento, alergias, enfermedades, medicamentos, cirugías, tratamientos estéticos previos, embarazo/lactancia, hábitos, contacto de emergencia y observaciones). Si la paciente no la completó al reservar, la Dra. Tania puede llenarla o editarla desde aquí.
   - **Disponibilidad**: horarios semanales recurrentes por ciudad (día, rango de horas, intervalo entre turnos) y fechas bloqueadas por ciudad o para todas.
   - **Servicios**: crear y editar motivos de cita agendables (nombre, categoría, descripción, duración, precio, orden, activo).
   - **Administradores** (solo `superadmin`): lista de cuentas, búsqueda, filtros y botones para dar o quitar acceso admin.
@@ -53,7 +54,7 @@ Estados de una cita:
 - **Next.js 15 App Router** con API Routes del lado del servidor.
 - **Supabase**:
   - Auth para pacientes y administradora.
-  - Postgres con RLS para perfiles, servicios, disponibilidad, fechas bloqueadas y citas.
+  - Postgres con RLS para perfiles, servicios, disponibilidad, fechas bloqueadas, citas e historias médicas.
 - La reserva se hace con la función SQL `book_appointment` (`SECURITY DEFINER`), que valida anticipación mínima de 2 horas, bloqueos, horario semanal y traslapes, y serializa reservas por fecha para evitar doble agenda.
 - Las rutas de API usan la llave `service_role` solo en el servidor; nunca se expone al navegador.
 - La reserva no pide pagos ni comprobantes en la web: la cita queda **pendiente de confirmación** y la Dra. Tania la confirma o cancela desde el panel (y coordina el pago directamente con la paciente si aplica).
@@ -71,7 +72,7 @@ Estados de una cita:
 
 1. Crea un proyecto en https://supabase.com/dashboard.
 2. Entra a **SQL Editor → New query**, pega todo el contenido de [`supabase/schema.sql`](supabase/schema.sql) y ejecuta. El script es idempotente: se puede volver a ejecutar sin borrar datos existentes.
-   - Crea las tablas `profiles`, `services`, `availability_rules`, `blocked_dates` y `appointments`.
+   - Crea las tablas `profiles`, `services`, `availability_rules`, `blocked_dates`, `appointments` y `medical_histories`.
    - Crea la función `book_appointment`, triggers y políticas RLS.
    - Inserta servicios iniciales de ejemplo y disponibilidad inicial de ejemplo (lunes a viernes, 9:00–12:00 y 14:00–17:00 en las tres ciudades).
    - Si vuelves a ejecutarlo sobre una base creada con el flujo anterior de pagos, elimina las columnas y tablas de pagos que ya no se usan. El bucket `comprobantes`, si existe, debes eliminarlo manualmente desde **Supabase → Storage** (la API de Storage no permite borrar tablas directamente por SQL).
@@ -196,12 +197,14 @@ El repositorio ya está en GitHub (`NestorRendon/TaniaAndrae`). Para desplegar:
 - `app/api/services/route.ts` — servicios activos.
 - `app/api/availability/route.ts` — disponibilidad de los próximos 30 días.
 - `app/api/appointments/*` — crear, consultar y cancelar citas.
+- `app/api/medical-history/route.ts` — consulta y guardado de la historia médica de la paciente.
 
 ### Administración
 
 - `app/admin/login/page.tsx` — login privado.
 - `app/admin/page.tsx` — contenedor y navegación del panel.
 - `app/admin/AdminAppointments.tsx` — revisión, confirmación y cancelación de citas.
+- `app/admin/AdminMedicalHistories.tsx` — consulta y edición de historias médicas por paciente.
 - `app/admin/AdminAvailability.tsx` — horarios semanales y bloqueos.
 - `app/admin/AdminServices.tsx` — motivos de cita agendables.
 - `app/admin/AdminAdmins.tsx` — gestión de cuentas admin (solo superadmin).
@@ -214,6 +217,7 @@ El repositorio ya está en GitHub (`NestorRendon/TaniaAndrae`). Para desplegar:
 - `app/lib/supabase/server.ts` y `app/lib/supabase/admin.ts` — clientes Supabase de servidor y servicio.
 - `app/lib/availability.ts` — generación de horarios disponibles.
 - `app/lib/appointments.ts` — notas internas de citas.
+- `app/lib/medical.ts` — validación y normalización de la historia médica básica.
 - `app/lib/datetime.ts` — fechas/horas de Colombia, formato COP, enlace a Google Calendar.
 - `app/lib/types.ts` — tipos y etiquetas de estados de cita.
 - `app/lib/links.ts` — WhatsApp, Instagram, correo, ciudades y enlaces.
@@ -258,7 +262,7 @@ Todo el sistema visual está en `app/globals.css`, dentro de `:root`:
 
 ## Seguridad y privacidad
 
-- Las pacientes solo pueden ver y modificar sus propias citas; las rutas de administración exigen perfil con rol `admin` o `superadmin`.
+- Las pacientes solo pueden ver y modificar sus propias citas y su historia médica; las rutas de administración exigen perfil con rol `admin` o `superadmin`. La historia médica solo se lee y guarda desde rutas del servidor con `service_role`.
 - La llave `service_role` solo se usa del lado servidor. No la incluyas en el cliente ni en repositorios públicos.
 - RLS está activado en todas las tablas de negocio. La creación de citas pasa por la función `book_appointment`, que solo puede ejecutar `service_role`.
 - Antes de lanzar, revisa la política de tratamiento de datos personales y de historias clínicas aplicable en Colombia y añade los textos legales que correspondan.

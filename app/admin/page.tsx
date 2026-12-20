@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
+  ClipboardList,
   Clock,
   ExternalLink,
   LogOut,
@@ -14,10 +15,11 @@ import {
 import AdminAdmins from "./AdminAdmins";
 import AdminAppointments from "./AdminAppointments";
 import AdminAvailability from "./AdminAvailability";
+import AdminMedicalHistories from "./AdminMedicalHistories";
 import AdminServices from "./AdminServices";
 import type { UserRole } from "../lib/types";
 
-type Tab = "citas" | "disponibilidad" | "servicios" | "admins";
+type Tab = "citas" | "historias" | "disponibilidad" | "servicios" | "admins";
 
 const tabs: Array<{
   id: Tab;
@@ -32,6 +34,14 @@ const tabs: Array<{
     icon: <CalendarDays size={17} />,
     title: "Citas",
     subtitle: "Confirma o cancela citas y consulta los datos de tus pacientes."
+  },
+  {
+    id: "historias",
+    label: "Historias médicas",
+    icon: <ClipboardList size={17} />,
+    title: "Historias médicas",
+    subtitle:
+      "Consulta y completa la historia clínica básica de cada paciente."
   },
   {
     id: "disponibilidad",
@@ -185,6 +195,7 @@ export default function AdminPage() {
 
         <div className="admin-content">
           {tab === "citas" && <AdminAppointments />}
+          {tab === "historias" && <AdminMedicalHistories />}
           {tab === "disponibilidad" && <AdminAvailability />}
           {tab === "servicios" && <AdminServices />}
           {tab === "admins" && profileRole === "superadmin" && <AdminAdmins />}

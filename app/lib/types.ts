@@ -73,6 +73,60 @@ export type Appointment = {
   } | null;
 };
 
+export type PregnancyStatus =
+  | "no_aplica"
+  | "no"
+  | "embarazo"
+  | "lactancia";
+
+export type MedicalHistory = {
+  patient_id: string;
+  birth_date: string | null;
+  allergies: string | null;
+  conditions: string | null;
+  medications: string | null;
+  surgeries: string | null;
+  aesthetic_history: string | null;
+  pregnancy_status: PregnancyStatus | null;
+  habits: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+  additional_notes: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type MedicalHistoryInput = {
+  birthDate?: string;
+  allergies?: string;
+  conditions?: string;
+  medications?: string;
+  surgeries?: string;
+  aestheticHistory?: string;
+  pregnancyStatus?: string;
+  habits?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  additionalNotes?: string;
+};
+
+export const PREGNANCY_LABELS: Record<PregnancyStatus, string> = {
+  no_aplica: "No aplica",
+  no: "No",
+  embarazo: "Sí, embarazo",
+  lactancia: "Sí, lactancia"
+};
+
+export const PREGNANCY_OPTIONS: Array<{
+  value: PregnancyStatus;
+  label: string;
+}> = [
+  { value: "no_aplica", label: "No aplica" },
+  { value: "no", label: "No" },
+  { value: "embarazo", label: "Sí, embarazo" },
+  { value: "lactancia", label: "Sí, lactancia" }
+];
+
 export const STATUS_LABELS: Record<AppointmentStatus, string> = {
   pending_confirmation: "Pendiente de confirmación",
   confirmed: "Confirmada",

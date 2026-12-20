@@ -128,6 +128,31 @@ create index if not exists appointments_status_idx
   on public.appointments (status);
 
 -- -------------------------------------------------------------
+-- Historia médica básica por paciente (opcional)
+-- Se llena al reservar o desde el panel de administración.
+-- -------------------------------------------------------------
+create table if not exists public.medical_histories (
+  patient_id uuid primary key references public.profiles(id) on delete cascade,
+  birth_date date,
+  allergies text,
+  conditions text,
+  medications text,
+  surgeries text,
+  aesthetic_history text,
+  pregnancy_status text
+    check (
+      pregnancy_status is null
+      or pregnancy_status in ('no_aplica', 'no', 'embarazo', 'lactancia')
+    ),
+  habits text,
+  emergency_contact_name text,
+  emergency_contact_phone text,
+  additional_notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- -------------------------------------------------------------
 -- Funciones auxiliares y triggers
 -- -------------------------------------------------------------
 create or replace function public.set_updated_at()
@@ -153,6 +178,11 @@ create trigger services_set_updated_at
 drop trigger if exists appointments_set_updated_at on public.appointments;
 create trigger appointments_set_updated_at
   before update on public.appointments
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists medical_histories_set_updated_at on public.medical_histories;
+create trigger medical_histories_set_updated_at
+  before update on public.medical_histories
   for each row execute function public.set_updated_at();
 
 -- Crea el perfil automáticamente cuando alguien se registra en Auth.
@@ -316,6 +346,7 @@ alter table public.services enable row level security;
 alter table public.availability_rules enable row level security;
 alter table public.blocked_dates enable row level security;
 alter table public.appointments enable row level security;
+alter table public.medical_histories enable row level security;
 
 drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own"
@@ -345,7 +376,8 @@ grant select, insert, update, delete on
   public.services,
   public.availability_rules,
   public.blocked_dates,
-  public.appointments
+  public.appointments,
+  public.medical_histories
 to service_role;
 
 -- -------------------------------------------------------------
