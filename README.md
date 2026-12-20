@@ -74,7 +74,7 @@ Estados de una cita:
    - Crea las tablas `profiles`, `services`, `availability_rules`, `blocked_dates` y `appointments`.
    - Crea la función `book_appointment`, triggers y políticas RLS.
    - Inserta servicios iniciales de ejemplo y disponibilidad inicial de ejemplo (lunes a viernes, 9:00–12:00 y 14:00–17:00 en las tres ciudades).
-   - Si vuelves a ejecutarlo sobre una base creada con el flujo anterior de pagos, elimina las columnas y tablas de pagos/comprobantes que ya no se usan.
+   - Si vuelves a ejecutarlo sobre una base creada con el flujo anterior de pagos, elimina las columnas y tablas de pagos que ya no se usan. El bucket `comprobantes`, si existe, debes eliminarlo manualmente desde **Supabase → Storage** (la API de Storage no permite borrar tablas directamente por SQL).
 3. En **Authentication → Sign In / Providers → Email**, desactiva **Confirm email** para que las pacientes puedan crear su cuenta e iniciar sesión inmediatamente. Alternativamente, configura un proveedor SMTP propio y mantén la confirmación por correo.
 4. En **Project Settings → API** copia:
    - Project URL → `NEXT_PUBLIC_SUPABASE_URL`

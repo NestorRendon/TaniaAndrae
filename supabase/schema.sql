@@ -54,15 +54,6 @@ create table if not exists public.services (
 -- Limpieza de columnas y tablas del flujo de pagos en proyectos anteriores.
 alter table public.services drop column if exists deposit_cop;
 drop table if exists public.clinic_settings;
-do $$
-begin
-  if to_regclass('storage.objects') is not null then
-    delete from storage.objects where bucket_id = 'comprobantes';
-  end if;
-  if to_regclass('storage.buckets') is not null then
-    delete from storage.buckets where id = 'comprobantes';
-  end if;
-end $$;
 
 -- -------------------------------------------------------------
 -- Disponibilidad semanal por ciudad
