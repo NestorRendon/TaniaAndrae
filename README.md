@@ -26,7 +26,7 @@ Sitio web de **Dra. Tania Andrade – Medicina Estética, Nutrición y Antienvej
 
 ### Agenda y pacientes
 
-- **`/agendar`** — flujo en 3 pasos: servicio y ciudad → fecha y hora disponibles → cuenta de paciente y datos de la cita. Al reservar se crea la cita como pendiente de confirmación y se redirige a «Mi cuenta». La paciente puede completar de forma opcional su **historia médica básica** antes de reservar.
+- **`/agendar`** — flujo en 3 pasos: servicio y ciudad → fecha y hora disponibles → cuenta de paciente y datos de la cita. Al reservar se crea la cita como pendiente de confirmación y se redirige a «Mi cuenta». La paciente puede completar de forma opcional su **información básica e historia médica** antes de reservar.
 - **`/ingresar`** — inicio de sesión y creación de cuenta para pacientes.
 - **`/cuenta`** — próximas citas, historial, enlace para agregar a Google Calendar, cancelación de citas pendientes de confirmación y cierre de sesión.
 
@@ -44,7 +44,7 @@ Estados de una cita:
 - **`/admin/login`** — acceso privado para la administradora o el superadmin.
 - **`/admin`** — panel con cinco secciones:
   - **Citas**: filtros (activas, por confirmar, confirmadas, hoy, historial, todas), búsqueda, datos de la paciente, enlace de WhatsApp/teléfono/correo, confirmar cita, marcar como atendida, cancelar y notas internas.
-  - **Historias médicas**: consulta la historia clínica básica de cada paciente (fecha de nacimiento, alergias, enfermedades, medicamentos, cirugías, tratamientos estéticos previos, embarazo/lactancia, hábitos, contacto de emergencia y observaciones). Si la paciente no la completó al reservar, la Dra. Tania puede llenarla o editarla desde aquí.
+  - **Historias clínicas**: consulta y completa la historia clínica completa de cada paciente (identificación, motivo de consulta y enfermedad actual, antecedentes personales/familiares/estéticos, revisión por sistemas, signos vitales y examen físico, análisis y diagnósticos CIE-10, plan de manejo y datos del profesional). La información básica la puede completar voluntariamente la paciente al reservar su cita; la Dra. Tania puede revisarla, corregirla o llenarla desde el panel. Cada paciente tiene una ficha que se actualiza en cada consulta. La Dra. Tania también puede agregar pacientes directamente desde **Nueva paciente** (solo nombre y teléfono, sin correo ni cuenta de acceso) para llenarles la historia desde el panel.
   - **Disponibilidad**: horarios semanales recurrentes por ciudad (día, rango de horas, intervalo entre turnos) y fechas bloqueadas por ciudad o para todas.
   - **Servicios**: crear y editar motivos de cita agendables (nombre, categoría, descripción, duración, precio, orden, activo).
   - **Administradores** (solo `superadmin`): lista de cuentas, búsqueda, filtros y botones para dar o quitar acceso admin.
@@ -73,6 +73,7 @@ Estados de una cita:
 1. Crea un proyecto en https://supabase.com/dashboard.
 2. Entra a **SQL Editor → New query**, pega todo el contenido de [`supabase/schema.sql`](supabase/schema.sql) y ejecuta. El script es idempotente: se puede volver a ejecutar sin borrar datos existentes.
    - Crea las tablas `profiles`, `services`, `availability_rules`, `blocked_dates`, `appointments` y `medical_histories`.
+   - Si ya tenías la agenda funcionando, vuelve a ejecutar el script después de actualizar el código para agregar las columnas nuevas de la historia clínica completa (el script usa `alter table ... add column if not exists` y no borra datos).
    - Crea la función `book_appointment`, triggers y políticas RLS.
    - Inserta servicios iniciales de ejemplo y disponibilidad inicial de ejemplo (lunes a viernes, 9:00–12:00 y 14:00–17:00 en las tres ciudades).
    - Si vuelves a ejecutarlo sobre una base creada con el flujo anterior de pagos, elimina las columnas y tablas de pagos que ya no se usan. El bucket `comprobantes`, si existe, debes eliminarlo manualmente desde **Supabase → Storage** (la API de Storage no permite borrar tablas directamente por SQL).
@@ -217,7 +218,7 @@ El repositorio ya está en GitHub (`NestorRendon/TaniaAndrae`). Para desplegar:
 - `app/lib/supabase/server.ts` y `app/lib/supabase/admin.ts` — clientes Supabase de servidor y servicio.
 - `app/lib/availability.ts` — generación de horarios disponibles.
 - `app/lib/appointments.ts` — notas internas de citas.
-- `app/lib/medical.ts` — validación y normalización de la historia médica básica.
+- `app/lib/medical.ts` — validación y normalización de la información básica y la historia clínica completa.
 - `app/lib/datetime.ts` — fechas/horas de Colombia, formato COP, enlace a Google Calendar.
 - `app/lib/types.ts` — tipos y etiquetas de estados de cita.
 - `app/lib/links.ts` — WhatsApp, Instagram, correo, ciudades y enlaces.

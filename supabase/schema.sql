@@ -1,5 +1,5 @@
 -- =============================================================
--- Dra. Tania Andrade · Agenda e historial clínico básico
+-- Dra. Tania Andrade · Agenda e historia clínica
 -- Ejecutar completo en Supabase → SQL Editor → New query → Run.
 -- Es idempotente: se puede volver a ejecutar sin borrar datos.
 -- =============================================================
@@ -20,7 +20,7 @@ end $$;
 -- Perfiles (pacientes, administradora y superadmin)
 -- -------------------------------------------------------------
 create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
+  id uuid primary key default gen_random_uuid(),
   email text,
   full_name text,
   phone text,
@@ -28,6 +28,12 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Permite crear pacientes desde el panel (solo con nombre y teléfono, sin
+-- cuenta de acceso ni correo). En proyectos anteriores el perfil dependía de
+-- auth.users; se elimina esa dependencia sin borrar datos.
+alter table public.profiles drop constraint if exists profiles_id_fkey;
+alter table public.profiles alter column id set default gen_random_uuid();
 
 -- Agrega el rol superadmin también a proyectos creados con versiones anteriores.
 alter table public.profiles drop constraint if exists profiles_role_check;
@@ -128,8 +134,8 @@ create index if not exists appointments_status_idx
   on public.appointments (status);
 
 -- -------------------------------------------------------------
--- Historia médica básica por paciente (opcional)
--- Se llena al reservar o desde el panel de administración.
+-- Historia clínica por paciente (opcional)
+-- Datos básicos desde la reserva y la ficha completa desde el admin.
 -- -------------------------------------------------------------
 create table if not exists public.medical_histories (
   patient_id uuid primary key references public.profiles(id) on delete cascade,
@@ -151,6 +157,109 @@ create table if not exists public.medical_histories (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- -------------------------------------------------------------
+-- Historia clínica completa (una ficha por paciente)
+-- Estas columnas amplían la ficha básica existente sin borrar datos.
+-- -------------------------------------------------------------
+alter table public.medical_histories
+  add column if not exists record_number text,
+  add column if not exists consultation_date date,
+  add column if not exists consultation_time time,
+  add column if not exists document_type text
+    check (
+      document_type is null
+      or document_type in ('CC', 'CE', 'PA', 'TI', 'OTRO')
+    ),
+  add column if not exists document_number text,
+  add column if not exists sex text
+    check (sex is null or sex in ('F', 'M', 'OTRO')),
+  add column if not exists marital_status text
+    check (
+      marital_status is null
+      or marital_status in (
+        'soltera', 'casada', 'union_libre', 'separada', 'viuda', 'otro'
+      )
+    ),
+  add column if not exists occupation text,
+  add column if not exists education_level text,
+  add column if not exists address text,
+  add column if not exists municipality text,
+  add column if not exists traumatic_history text,
+  add column if not exists gynecological_history text,
+  add column if not exists last_menstrual_period date,
+  add column if not exists gravida smallint
+    check (gravida is null or gravida between 0 and 30),
+  add column if not exists para smallint
+    check (para is null or para between 0 and 30),
+  add column if not exists abortions smallint
+    check (abortions is null or abortions between 0 and 30),
+  add column if not exists cesareans smallint
+    check (cesareans is null or cesareans between 0 and 30),
+  add column if not exists living_children smallint
+    check (living_children is null or living_children between 0 and 30),
+  add column if not exists family_history text,
+  add column if not exists aesthetic_products text,
+  add column if not exists aesthetic_dates_complications text,
+  add column if not exists emergency_contact_relationship text,
+  add column if not exists chief_complaint text,
+  add column if not exists current_illness text,
+  add column if not exists ros_senses boolean not null default false,
+  add column if not exists ros_cardiorespiratory boolean not null default false,
+  add column if not exists ros_gastrointestinal boolean not null default false,
+  add column if not exists ros_genitourinary boolean not null default false,
+  add column if not exists ros_musculoskeletal boolean not null default false,
+  add column if not exists ros_neurological boolean not null default false,
+  add column if not exists ros_dermatological boolean not null default false,
+  add column if not exists ros_observations text,
+  add column if not exists vital_bp text,
+  add column if not exists vital_hr text,
+  add column if not exists vital_rr text,
+  add column if not exists vital_temp numeric(4,1)
+    check (vital_temp is null or vital_temp between 30 and 45),
+  add column if not exists vital_spo2 smallint
+    check (vital_spo2 is null or vital_spo2 between 0 and 100),
+  add column if not exists weight_kg numeric(5,2)
+    check (weight_kg is null or weight_kg between 0.5 and 500),
+  add column if not exists height_cm numeric(5,1)
+    check (height_cm is null or height_cm between 30 and 250),
+  add column if not exists bmi numeric(4,1)
+    check (bmi is null or bmi between 5 and 100),
+  add column if not exists general_appearance text
+    check (
+      general_appearance is null
+      or general_appearance in ('buen', 'regular', 'mal')
+    ),
+  add column if not exists consciousness text,
+  add column if not exists head_neck text,
+  add column if not exists thorax text,
+  add column if not exists abdomen text,
+  add column if not exists extremities text,
+  add column if not exists neurological_exam text,
+  add column if not exists clinical_analysis text,
+  add column if not exists primary_diagnosis_code text,
+  add column if not exists primary_diagnosis_type text
+    check (
+      primary_diagnosis_type is null
+      or primary_diagnosis_type in ('impresion', 'nuevo', 'repetido')
+    ),
+  add column if not exists related_diagnosis_code text,
+  add column if not exists related_diagnosis_type text
+    check (
+      related_diagnosis_type is null
+      or related_diagnosis_type in ('impresion', 'nuevo', 'repetido')
+    ),
+  add column if not exists treatment_plan text,
+  add column if not exists requested_exams text,
+  add column if not exists recommendations text,
+  add column if not exists warning_signs text,
+  add column if not exists professional_name text,
+  add column if not exists professional_license text;
+
+create index if not exists medical_histories_document_idx
+  on public.medical_histories (document_number);
+create index if not exists medical_histories_record_idx
+  on public.medical_histories (record_number);
 
 -- -------------------------------------------------------------
 -- Funciones auxiliares y triggers

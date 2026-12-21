@@ -26,7 +26,10 @@ import {
   buildWhatsAppUrl
 } from "../lib/links";
 import {
+  DOCUMENT_TYPE_OPTIONS,
+  MARITAL_STATUS_OPTIONS,
   PREGNANCY_OPTIONS,
+  SEX_OPTIONS,
   type MedicalHistoryInput,
   type Profile,
   type Service
@@ -928,8 +931,8 @@ export default function BookingClient({
                       />
                       <span>
                         <strong>
-                          <ClipboardList size={16} aria-hidden="true" /> Historia
-                          médica básica <em>Opcional</em>
+                          <ClipboardList size={16} aria-hidden="true" /> Información
+                          básica e historia médica <em>Opcional</em>
                         </strong>
                         <small>
                           {medicalHasExisting
@@ -941,6 +944,9 @@ export default function BookingClient({
 
                     {medicalOpen && (
                       <div className="medical-fields">
+                        <p className="medical-subhead">
+                          Datos de identificación
+                        </p>
                         <div className="form-grid two">
                           <label className="field">
                             <span>Fecha de nacimiento</span>
@@ -954,18 +960,15 @@ export default function BookingClient({
                             />
                           </label>
                           <label className="field">
-                            <span>Embarazo o lactancia</span>
+                            <span>Sexo</span>
                             <select
-                              value={medical.pregnancyStatus ?? ""}
+                              value={medical.sex ?? ""}
                               onChange={(event) =>
-                                updateMedical(
-                                  "pregnancyStatus",
-                                  event.target.value
-                                )
+                                updateMedical("sex", event.target.value)
                               }
                             >
                               <option value="">Selecciona una opción</option>
-                              {PREGNANCY_OPTIONS.map((option) => (
+                              {SEX_OPTIONS.map((option) => (
                                 <option key={option.value} value={option.value}>
                                   {option.label}
                                 </option>
@@ -973,6 +976,122 @@ export default function BookingClient({
                             </select>
                           </label>
                         </div>
+
+                        <div className="form-grid two">
+                          <label className="field">
+                            <span>Tipo de documento</span>
+                            <select
+                              value={medical.documentType ?? ""}
+                              onChange={(event) =>
+                                updateMedical(
+                                  "documentType",
+                                  event.target.value
+                                )
+                              }
+                            >
+                              <option value="">Selecciona una opción</option>
+                              {DOCUMENT_TYPE_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="field">
+                            <span>Número de documento</span>
+                            <input
+                              type="text"
+                              value={medical.documentNumber ?? ""}
+                              onChange={(event) =>
+                                updateMedical(
+                                  "documentNumber",
+                                  event.target.value
+                                )
+                              }
+                              maxLength={40}
+                              placeholder="Número de identificación"
+                            />
+                          </label>
+                        </div>
+
+                        <div className="form-grid two">
+                          <label className="field">
+                            <span>Estado civil</span>
+                            <select
+                              value={medical.maritalStatus ?? ""}
+                              onChange={(event) =>
+                                updateMedical(
+                                  "maritalStatus",
+                                  event.target.value
+                                )
+                              }
+                            >
+                              <option value="">Selecciona una opción</option>
+                              {MARITAL_STATUS_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="field">
+                            <span>Ocupación</span>
+                            <input
+                              type="text"
+                              value={medical.occupation ?? ""}
+                              onChange={(event) =>
+                                updateMedical("occupation", event.target.value)
+                              }
+                              maxLength={120}
+                              placeholder="Profesión u oficio"
+                            />
+                          </label>
+                        </div>
+
+                        <div className="form-grid two">
+                          <label className="field">
+                            <span>Escolaridad</span>
+                            <input
+                              type="text"
+                              value={medical.educationLevel ?? ""}
+                              onChange={(event) =>
+                                updateMedical(
+                                  "educationLevel",
+                                  event.target.value
+                                )
+                              }
+                              maxLength={120}
+                              placeholder="Nivel educativo"
+                            />
+                          </label>
+                          <label className="field">
+                            <span>Municipio</span>
+                            <input
+                              type="text"
+                              value={medical.municipality ?? ""}
+                              onChange={(event) =>
+                                updateMedical("municipality", event.target.value)
+                              }
+                              maxLength={120}
+                              placeholder="Ciudad o municipio"
+                            />
+                          </label>
+                        </div>
+
+                        <label className="field">
+                          <span>Dirección de residencia</span>
+                          <input
+                            type="text"
+                            value={medical.address ?? ""}
+                            onChange={(event) =>
+                              updateMedical("address", event.target.value)
+                            }
+                            maxLength={240}
+                            placeholder="Dirección completa"
+                          />
+                        </label>
+
+                        <p className="medical-subhead">Antecedentes médicos</p>
 
                         <label className="field">
                           <span>Alergias</span>
@@ -1046,6 +1165,25 @@ export default function BookingClient({
 
                         <div className="form-grid two">
                           <label className="field">
+                            <span>Embarazo o lactancia</span>
+                            <select
+                              value={medical.pregnancyStatus ?? ""}
+                              onChange={(event) =>
+                                updateMedical(
+                                  "pregnancyStatus",
+                                  event.target.value
+                                )
+                              }
+                            >
+                              <option value="">Selecciona una opción</option>
+                              {PREGNANCY_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="field">
                             <span>Hábitos</span>
                             <input
                               type="text"
@@ -1057,6 +1195,9 @@ export default function BookingClient({
                               placeholder="Tabaco, alcohol, actividad física…"
                             />
                           </label>
+                        </div>
+
+                        <div className="form-grid three">
                           <label className="field">
                             <span>Contacto de emergencia</span>
                             <input
@@ -1072,9 +1213,23 @@ export default function BookingClient({
                               placeholder="Nombre completo"
                             />
                           </label>
-                        </div>
-
-                        <div className="form-grid two">
+                          <label className="field">
+                            <span>Parentesco</span>
+                            <input
+                              type="text"
+                              value={
+                                medical.emergencyContactRelationship ?? ""
+                              }
+                              onChange={(event) =>
+                                updateMedical(
+                                  "emergencyContactRelationship",
+                                  event.target.value
+                                )
+                              }
+                              maxLength={80}
+                              placeholder="Madre, pareja, hermano…"
+                            />
+                          </label>
                           <label className="field">
                             <span>Teléfono de emergencia</span>
                             <input
@@ -1090,22 +1245,23 @@ export default function BookingClient({
                               placeholder="Ej. 310 000 0000"
                             />
                           </label>
-                          <label className="field">
-                            <span>Observaciones adicionales</span>
-                            <input
-                              type="text"
-                              value={medical.additionalNotes ?? ""}
-                              onChange={(event) =>
-                                updateMedical(
-                                  "additionalNotes",
-                                  event.target.value
-                                )
-                              }
-                              maxLength={1000}
-                              placeholder="Cualquier otro dato que consideres importante."
-                            />
-                          </label>
                         </div>
+
+                        <label className="field">
+                          <span>Observaciones adicionales</span>
+                          <textarea
+                            value={medical.additionalNotes ?? ""}
+                            onChange={(event) =>
+                              updateMedical(
+                                "additionalNotes",
+                                event.target.value
+                              )
+                            }
+                            rows={2}
+                            maxLength={1500}
+                            placeholder="Cualquier otro dato que consideres importante."
+                          />
+                        </label>
                       </div>
                     )}
                   </div>

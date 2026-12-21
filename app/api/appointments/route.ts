@@ -6,7 +6,7 @@ import {
   routeError
 } from "../../lib/api";
 import { getAuthContext } from "../../lib/auth";
-import { parseMedicalHistoryInput } from "../../lib/medical";
+import { parseMedicalBasicInput } from "../../lib/medical";
 import { createAdminClient } from "../../lib/supabase/admin";
 
 export async function GET() {
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     const medicalHistory =
       body.medicalHistory === undefined
         ? null
-        : parseMedicalHistoryInput(body.medicalHistory);
+        : parseMedicalBasicInput(body.medicalHistory);
     if (medicalHistory?.error) return jsonError(medicalHistory.error);
 
     const admin = createAdminClient();

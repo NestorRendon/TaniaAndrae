@@ -37,11 +37,11 @@ const tabs: Array<{
   },
   {
     id: "historias",
-    label: "Historias médicas",
+    label: "Historias clínicas",
     icon: <ClipboardList size={17} />,
-    title: "Historias médicas",
+    title: "Historias clínicas",
     subtitle:
-      "Consulta y completa la historia clínica básica de cada paciente."
+      "Consulta los datos básicos y completa la historia clínica de cada paciente."
   },
   {
     id: "disponibilidad",

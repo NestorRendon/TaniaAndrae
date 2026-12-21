@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { jsonError, readJson, routeError } from "../../lib/api";
 import { getAuthContext } from "../../lib/auth";
-import { parseMedicalHistoryInput } from "../../lib/medical";
+import { parseMedicalBasicInput } from "../../lib/medical";
 import { createAdminClient } from "../../lib/supabase/admin";
 
 export async function GET() {
@@ -40,18 +40,28 @@ export async function PUT(request: Request) {
       body.medicalHistory && typeof body.medicalHistory === "object"
         ? body.medicalHistory
         : body;
-    const parsed = parseMedicalHistoryInput(raw);
+    const parsed = parseMedicalBasicInput(raw);
     if (parsed.error) return jsonError(parsed.error);
 
     const admin = createAdminClient();
 
     if (!parsed.hasAny) {
-      const { error } = await admin
+      const { data: existing, error: existingError } = await admin
         .from("medical_histories")
-        .delete()
-        .eq("patient_id", context.user.id);
+        .select("patient_id")
+        .eq("patient_id", context.user.id)
+        .maybeSingle();
+      if (existingError) throw existingError;
+      if (!existing) return NextResponse.json({ medicalHistory: null });
+
+      const { data, error } = await admin
+        .from("medical_histories")
+        .update(parsed.fields)
+        .eq("patient_id", context.user.id)
+        .select("*")
+        .single();
       if (error) throw error;
-      return NextResponse.json({ medicalHistory: null });
+      return NextResponse.json({ medicalHistory: data });
     }
 
     const { data, error } = await admin

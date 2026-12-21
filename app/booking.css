@@ -2171,8 +2171,153 @@
   line-height: 1.65;
 }
 
+.new-patient-card {
+  gap: 14px;
+}
+
+.new-patient-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.new-patient-head strong {
+  color: var(--coffee);
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.new-patient-head small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .admin-history-form {
   padding-top: 2px;
+}
+
+.clinical-section {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.clinical-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.clinical-section h3 {
+  margin: 0 0 14px;
+  color: var(--coffee);
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.clinical-section .field textarea {
+  min-height: 76px;
+}
+
+.clinical-check-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.clinical-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 253, 249, 0.6);
+  color: var(--brown);
+  font-size: 12.5px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.clinical-check input {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  accent-color: var(--brown);
+  flex-shrink: 0;
+}
+
+.admin-history-full {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 253, 249, 0.5);
+}
+
+.admin-history-full summary {
+  padding: 13px 16px;
+  color: var(--brown);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+}
+
+.admin-history-full summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-history-full summary::before {
+  content: "+";
+  display: inline-block;
+  width: 18px;
+  color: var(--gold);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.admin-history-full[open] summary::before {
+  content: "−";
+}
+
+.admin-history-full[open] summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.clinical-view-section {
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.clinical-view-section:last-child {
+  border-bottom: 0;
+}
+
+.clinical-view-section h4 {
+  margin: 0 0 12px;
+  color: var(--coffee);
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.medical-subhead {
+  margin: 4px 0 0;
+  color: var(--gold);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.medical-subhead + .form-grid,
+.medical-subhead + .field {
+  margin-top: 2px;
 }
 
 /* Admin availability */
@@ -2599,6 +2744,10 @@
   .form-grid.two,
   .form-grid.three,
   .form-grid.four {
+    grid-template-columns: 1fr;
+  }
+
+  .clinical-check-grid {
     grid-template-columns: 1fr;
   }
 
